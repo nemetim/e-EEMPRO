@@ -1,0 +1,53 @@
+# Construiește programul Windows e-EEM și kitul de instalare la fiecare modificare a codului;
+# kitul se publică în „Releases”.
+name: Construiește e-EEM pentru Windows
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Bibliotecile
+        run: |
+          python -m pip install --upgrade pip
+          pip install PySide6
+      - name: PyInstaller cu bootloader compilat aici (fără alarme false la antivirus)
+        shell: pwsh
+        run: |
+          $env:PYINSTALLER_COMPILE_BOOTLOADER = "1"
+          pip install --no-binary pyinstaller --no-cache-dir pyinstaller
+      - name: Versiunea (0.1.N)
+        shell: pwsh
+        run: (Get-Content eem_app\__init__.py) -replace '__version__ = ".*"', '__version__ = "0.1.${{ github.run_number }}"' | Set-Content eem_app\__init__.py -Encoding utf8
+      - name: Testul bazei de date și al ferestrei
+        env:
+          QT_QPA_PLATFORM: offscreen
+          PYTHONIOENCODING: utf-8
+        run: python teste/test_baza.py
+      - name: Programul Windows (PyInstaller)
+        run: pyinstaller --noconfirm --clean --windowed --name e-EEM --icon resurse/eem.ico e-EEM.pyw
+      - name: Kitul de instalare (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/DVersiune=0.1.${{ github.run_number }}" instalare\eem.iss
+      - name: Publicarea kitului în Releases
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = "0.1.${{ github.run_number }}"
+          $kit = (Get-ChildItem -Path dist -Filter "e-EEM-*-instalare.exe" | Select-Object -First 1).FullName
+          gh release create "v$v" "$kit" --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "e-EEM $v" --notes "Kitul de instalare e-EEM $v." --latest

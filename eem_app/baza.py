@@ -1,0 +1,158 @@
+"""Baza de date e-EEM (un singur fișier SQLite în Documente\\e-EEM) și copiile de siguranță.
+
+Principii (din analiza programului, 11.12.2026):
+- firmele și perimetrele se introduc o singură dată; toate modulele își iau datele de aici;
+- parametrii (cote, indici, curs euro) au perioadă de valabilitate: o valoare nouă = un rând nou,
+  cele vechi rămân pentru perioadele trecute;
+- fiecare calcul își va păstra parametrii folosiți (în tabelele modulelor de calcul).
+"""
+from __future__ import annotations
+
+import datetime
+import os
+import shutil
+import sqlite3
+from pathlib import Path
+
+NUME = "e-EEM"
+PASTREAZA_COPII = 30
+
+
+def documente() -> Path:
+    """Dosarul de lucru: Documente\\e-EEM (sau variabila EEM_DOSAR, folosită la teste)."""
+    if os.environ.get("EEM_DOSAR"):
+        return Path(os.environ["EEM_DOSAR"])
+    if os.name == "nt":
+        try:
+            import ctypes.wintypes
+            buf = ctypes.create_unicode_buffer(ctypes.wintypes.MAX_PATH)
+            ctypes.windll.shell32.SHGetFolderPathW(None, 5, None, 0, buf)   # CSIDL_PERSONAL
+            return Path(buf.value) / NUME
+        except Exception:
+            pass
+    return Path.home() / "Documents" / NUME
+
+
+def fisier_baza() -> Path:
+    return documente() / "eem_date.sqlite"
+
+
+def dosar_copii() -> Path:
+    return documente() / "copii de siguranta"
+
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS firme (
+    id INTEGER PRIMARY KEY, denumire TEXT NOT NULL DEFAULT '', cui TEXT, reg_com TEXT,
+    administrator TEXT, adresa TEXT, telefon TEXT, email TEXT, iban TEXT, banca TEXT,
+    trezorerie TEXT, izrm TEXT, inspector TEXT);
+CREATE TABLE IF NOT EXISTS substante (
+    id INTEGER PRIMARY KEY, denumire TEXT NOT NULL DEFAULT '', cod TEXT, um TEXT);
+CREATE TABLE IF NOT EXISTS perimetre (
+    id INTEGER PRIMARY KEY, denumire TEXT NOT NULL DEFAULT '',
+    substanta_id INTEGER REFERENCES substante(id), nr_puncte INTEGER,
+    suprafata_km2 REAL, firma_id INTEGER REFERENCES firme(id),
+    tip_act TEXT, nr_act TEXT, data_act TEXT, observatii TEXT);
+CREATE TABLE IF NOT EXISTS perimetre_uat (
+    id INTEGER PRIMARY KEY, perimetru_id INTEGER NOT NULL REFERENCES perimetre(id) ON DELETE CASCADE,
+    uat TEXT, suprafata_km2 REAL);
+CREATE TABLE IF NOT EXISTS indici_anrm (
+    id INTEGER PRIMARY KEY, an INTEGER UNIQUE, rata_medie REAL);
+CREATE TABLE IF NOT EXISTS curs_euro (
+    id INTEGER PRIMARY KEY, an_aplicare INTEGER UNIQUE, curs REAL, data_publicarii TEXT);
+CREATE TABLE IF NOT EXISTS cote_redeventa (
+    id INTEGER PRIMARY KEY, substanta_id INTEGER REFERENCES substante(id),
+    an_de_la INTEGER, trim_de_la INTEGER, cota_eur REAL, observatii TEXT);
+CREATE TABLE IF NOT EXISTS cote_taxa_exploatare (
+    id INTEGER PRIMARY KEY, an INTEGER UNIQUE, cota_lei_km2 REAL);
+CREATE TABLE IF NOT EXISTS taxa_verificare (
+    id INTEGER PRIMARY KEY, de_la_data TEXT, baza_lei REAL, puncte_incluse INTEGER,
+    lei_punct_suplimentar REAL, act TEXT);
+CREATE TABLE IF NOT EXISTS transe_cota_valorica (
+    id INTEGER PRIMARY KEY, de_la_data TEXT, pana_la_lei REAL, procent REAL, act TEXT);
+CREATE TABLE IF NOT EXISTS repartizare_redeventa (
+    id INTEGER PRIMARY KEY, de_la_data TEXT, stat_pct REAL, judet_pct REAL, uat_pct REAL, act TEXT);
+CREATE TABLE IF NOT EXISTS setari (cheie TEXT PRIMARY KEY, valoare TEXT);
+"""
+
+# Valori inițiale (se pun doar într-o bază nouă; toate se pot modifica în program)
+SUBSTANTE = [("Andezit", "AND", "to"), ("Argilă", "ARG", "mc"), ("Bentonită", "BEN", "to"),
+             ("Calcar", "CAL", "to"), ("Diabaz", "DIA", "to"), ("Gresie", "GRE", "to"),
+             ("Nisip și pietriș", "NP", "mc"), ("Perlit", "PER", "to")]
+# Rata medie anuală INS (%); 2023–2025 verificate, restul de verificat cu INS / ANRM
+INDICI = {1999: 45.8, 2000: 45.7, 2001: 34.5, 2002: 22.5, 2003: 15.3, 2004: 11.9, 2005: 9.0,
+          2006: 6.56, 2007: 4.84, 2008: 7.85, 2009: 5.59, 2010: 6.09, 2011: 5.79, 2012: 3.33,
+          2013: 3.98, 2014: 1.07, 2015: -0.59, 2016: -1.55, 2017: 1.34, 2018: 4.63, 2019: 3.83,
+          2020: 2.63, 2021: 5.05, 2022: 13.8, 2023: 10.4, 2024: 5.6, 2025: 7.3}
+
+
+def _initial(con: sqlite3.Connection) -> None:
+    if con.execute("SELECT COUNT(*) FROM substante").fetchone()[0] == 0:
+        con.executemany("INSERT INTO substante(denumire, cod, um) VALUES (?,?,?)", SUBSTANTE)
+    if con.execute("SELECT COUNT(*) FROM indici_anrm").fetchone()[0] == 0:
+        con.executemany("INSERT INTO indici_anrm(an, rata_medie) VALUES (?,?)", INDICI.items())
+    if con.execute("SELECT COUNT(*) FROM repartizare_redeventa").fetchone()[0] == 0:
+        con.execute("INSERT INTO repartizare_redeventa(de_la_data, stat_pct, judet_pct, uat_pct, act) "
+                    "VALUES ('2000-01-01', 20, 35, 45, 'de completat')")
+    if con.execute("SELECT COUNT(*) FROM cote_taxa_exploatare").fetchone()[0] == 0:
+        con.execute("INSERT INTO cote_taxa_exploatare(an, cota_lei_km2) VALUES (2026, 60100)")
+    if con.execute("SELECT COUNT(*) FROM taxa_verificare").fetchone()[0] == 0:
+        con.execute("INSERT INTO taxa_verificare(de_la_data, baza_lei, puncte_incluse, "
+                    "lei_punct_suplimentar, act) VALUES ('2026-01-01', 720, 5, 150, 'de verificat cu ordinul ANRM')")
+    if con.execute("SELECT COUNT(*) FROM transe_cota_valorica").fetchone()[0] == 0:
+        con.executemany("INSERT INTO transe_cota_valorica(de_la_data, pana_la_lei, procent, act) VALUES (?,?,?,?)",
+                        [("2026-01-01", 500000, 1.0, "exemplu – de completat din ordin"),
+                         ("2026-01-01", 600000, 0.8, "exemplu – de completat din ordin")])
+
+
+def deschide(cale: Path | None = None) -> sqlite3.Connection:
+    cale = cale or fisier_baza()
+    cale.parent.mkdir(parents=True, exist_ok=True)
+    con = sqlite3.connect(str(cale))
+    con.execute("PRAGMA foreign_keys = ON")
+    con.executescript(SCHEMA)
+    _initial(con)
+    con.commit()
+    return con
+
+
+def copie_de_siguranta(cale: Path | None = None) -> Path | None:
+    """Copie la fiecare pornire; se păstrează ultimele 30."""
+    cale = cale or fisier_baza()
+    if not cale.exists():
+        return None
+    d = dosar_copii()
+    d.mkdir(parents=True, exist_ok=True)
+    tinta = d / f"eem_date_{datetime.datetime.now():%Y-%m-%d_%H%M%S}.sqlite"
+    src = sqlite3.connect(str(cale))
+    dst = sqlite3.connect(str(tinta))
+    with dst:
+        src.backup(dst)
+    src.close()
+    dst.close()
+    copii = sorted(d.glob("eem_date_*.sqlite"))
+    for vechi in copii[:-PASTREAZA_COPII]:
+        try:
+            vechi.unlink()
+        except OSError:
+            pass
+    return tinta
+
+
+def ultima_copie() -> str:
+    copii = sorted(dosar_copii().glob("eem_date_*.sqlite"))
+    if not copii:
+        return "nicio copie încă"
+    t = datetime.datetime.fromtimestamp(copii[-1].stat().st_mtime)
+    return f"{t:%d.%m.%Y %H:%M}"
+
+
+def um_substanta(con: sqlite3.Connection, substanta_id) -> str:
+    r = con.execute("SELECT um FROM substante WHERE id=?", (substanta_id,)).fetchone()
+    return (r[0] or "") if r else ""
+
+
+def indice_anrm(con: sqlite3.Connection, an: int) -> float | None:
+    """Indicele ANRM al anului N = 1 + rata medie anuală INS a anului N-1 (ex. I2024 = 1,104)."""
+    r = con.execute("SELECT rata_medie FROM indici_anrm WHERE an=?", (an - 1,)).fetchone()
+    return None if r is None or r[0] is None else 1 + r[0] / 100

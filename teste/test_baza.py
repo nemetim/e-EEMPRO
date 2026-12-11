@@ -1,0 +1,38 @@
+"""Verifică baza de date și pornirea ferestrei (fără ecran)."""
+import os, sys, tempfile
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+os.environ["EEM_DOSAR"] = tempfile.mkdtemp()
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+from eem_app import baza
+
+con = baza.deschide()
+assert con.execute("SELECT COUNT(*) FROM substante").fetchone()[0] == 8
+assert abs(baza.indice_anrm(con, 2024) - 1.104) < 1e-9, "I2024 trebuie să fie 1,104"
+con.execute("INSERT INTO firme(denumire) VALUES ('Firmă test')")
+fid = con.execute("SELECT id FROM firme").fetchone()[0]
+sid = con.execute("SELECT id FROM substante WHERE cod='NP'").fetchone()[0]
+con.execute("INSERT INTO perimetre(denumire, substanta_id, firma_id, suprafata_km2, nr_puncte, tip_act) "
+            "VALUES ('Dealul Tătarului', ?, ?, 5.485, 9, 'Licență')", (sid, fid))
+pid = con.execute("SELECT id FROM perimetre").fetchone()[0]
+con.executemany("INSERT INTO perimetre_uat(perimetru_id, uat, suprafata_km2) VALUES (?,?,?)",
+                [(pid, "Livada", 4.811), (pid, "Medieșu Aurit", 0.674)])
+con.commit()
+assert baza.um_substanta(con, sid) == "mc"
+s = con.execute("SELECT SUM(suprafata_km2) FROM perimetre_uat WHERE perimetru_id=?", (pid,)).fetchone()[0]
+assert abs(s - 5.485) < 1e-9
+con.close()
+assert baza.copie_de_siguranta() is not None
+
+from PySide6.QtWidgets import QApplication
+from eem_app.fereastra import FereastraPrincipala
+from eem_app.stil import QSS
+app = QApplication([])
+app.setStyleSheet(QSS)
+w = FereastraPrincipala()
+w.show()
+app.processEvents()
+for i in range(w.nav.count()):
+    w.nav.setCurrentRow(i)
+    app.processEvents()
+print("e-EEM: baza de date și fereastra – OK")

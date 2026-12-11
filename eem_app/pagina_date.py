@@ -1,0 +1,174 @@
+"""Modulul 1 – Date de bază: firme, perimetre (cu suprafețele pe UAT), substanțe și parametrii comuni."""
+from __future__ import annotations
+
+import sqlite3
+
+from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QSplitter, QTabWidget, QVBoxLayout, QWidget)
+from PySide6.QtCore import Qt
+
+from .baza import um_substanta
+from .tabel import Coloana as C, TabelBaza
+
+
+def antet(titlu: str, descriere: str) -> QWidget:
+    w = QWidget()
+    l = QVBoxLayout(w)
+    l.setContentsMargins(0, 0, 0, 8)
+    t = QLabel(titlu)
+    t.setObjectName("titlu")
+    d = QLabel(descriere)
+    d.setObjectName("descriere")
+    d.setWordWrap(True)
+    l.addWidget(t)
+    l.addWidget(d)
+    return w
+
+
+def nota(text: str) -> QLabel:
+    n = QLabel(text)
+    n.setObjectName("nota")
+    n.setWordWrap(True)
+    return n
+
+
+class TabelPerimetre(TabelBaza):
+    def calculeaza(self, camp, id_rand):
+        if camp == "um":
+            r = self.con.execute("SELECT substanta_id FROM perimetre WHERE id=?", (id_rand,)).fetchone()
+            return {"to": "tone", "mc": "m³"}.get(um_substanta(self.con, r[0]) if r else "", "")
+        if camp == "suma_uat":
+            s, n = self.con.execute("SELECT SUM(suprafata_km2), COUNT(*) FROM perimetre_uat WHERE perimetru_id=?",
+                                    (id_rand,)).fetchone()
+            if not n:
+                return ""
+            tot = self.con.execute("SELECT suprafata_km2 FROM perimetre WHERE id=?", (id_rand,)).fetchone()[0]
+            semn = "" if tot is None or s is None or abs((tot or 0) - (s or 0)) < 0.0005 else "  ≠ total!"
+            return f"{(s or 0):.3f}".replace(".", ",") + semn
+        return ""
+
+
+class PaginaDate(QWidget):
+    def __init__(self, con: sqlite3.Connection, parent=None):
+        super().__init__(parent)
+        self.con = con
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(24, 20, 24, 20)
+        lay.addWidget(antet("Date de bază",
+                            "Firmele și perimetrele se introduc o singură dată; toate celelalte module își iau "
+                            "datele de aici. Orice modificare se salvează imediat."))
+        tab = QTabWidget()
+        lay.addWidget(tab, 1)
+
+        firme = TabelBaza(con, "firme", [
+            C("denumire", "Denumire", latime=200), C("cui", "CUI", latime=90), C("reg_com", "Nr. Reg. Com.", latime=110),
+            C("administrator", "Administrator", latime=150), C("adresa", "Adresă", latime=220),
+            C("telefon", "Telefon", latime=100), C("email", "E-mail", latime=150), C("iban", "IBAN", latime=200),
+            C("banca", "Banca", latime=120), C("trezorerie", "Trezorerie", latime=120), C("izrm", "IZRM", latime=90),
+            C("inspector", "Inspector", latime=140)], ordine="denumire COLLATE NOCASE", text_adauga="+ Firmă nouă")
+        tab.addTab(firme, "Firme")
+
+        # Perimetre: tabelul sus, suprafețele pe UAT ale perimetrului selectat jos
+        pw = QWidget()
+        pl = QVBoxLayout(pw)
+        pl.setContentsMargins(8, 8, 8, 8)
+        self.perimetre = TabelPerimetre(con, "perimetre", [
+            C("denumire", "Perimetru", latime=170),
+            C("substanta_id", "Substanță", "lista", 150, sursa="SELECT id, denumire FROM substante ORDER BY denumire"),
+            C("um", "U.M.", "calculat", 60),
+            C("nr_puncte", "Nr. puncte", "int", 80),
+            C("suprafata_km2", "Suprafață km²", "real", 105, zecimale=3),
+            C("firma_id", "Titular", "lista", 190, sursa="SELECT id, denumire FROM firme ORDER BY denumire"),
+            C("tip_act", "Act", "lista", 90, lista=["Licență", "Permis"]),
+            C("nr_act", "Nr. act", latime=100), C("data_act", "Data actului", latime=100),
+            C("suma_uat", "Suma pe UAT km²", "calculat", 130), C("observatii", "Observații", latime=200)],
+            ordine="denumire COLLATE NOCASE", text_adauga="+ Perimetru nou")
+        self.uat = TabelBaza(con, "perimetre_uat", [
+            C("uat", "UAT", latime=220), C("suprafata_km2", "Suprafață în UAT km²", "real", 160, zecimale=3)],
+            filtru=("perimetru_id", None), text_adauga="+ UAT")
+        self.eticheta_uat = QLabel("Suprafața pe UAT – selectează un perimetru")
+        self.eticheta_uat.setObjectName("cardTitlu")
+        self.perimetre.selectat.connect(self._perimetru_selectat)
+        self.uat.schimbat.connect(self.perimetre._reimprospateaza_calculate)
+        jos = QWidget()
+        jl = QVBoxLayout(jos)
+        jl.setContentsMargins(0, 8, 0, 0)
+        jl.addWidget(self.eticheta_uat)
+        jl.addWidget(nota("La un perimetru pe mai multe UAT-uri, partea de 45% din redevență se împarte proporțional "
+                          "cu aceste suprafețe. Suma lor trebuie să fie egală cu suprafața totală."))
+        jl.addWidget(self.uat)
+        split = QSplitter(Qt.Vertical)
+        split.addWidget(self.perimetre)
+        split.addWidget(jos)
+        split.setSizes([420, 220])
+        pl.addWidget(split)
+        tab.addTab(pw, "Perimetre")
+        firme.schimbat.connect(self.perimetre.incarca)
+
+        substante = TabelBaza(con, "substante", [
+            C("denumire", "Denumire", latime=200), C("cod", "Cod", latime=80),
+            C("um", "Unitate de măsură", "lista", 140, lista=["to", "mc"])],
+            ordine="denumire COLLATE NOCASE", text_adauga="+ Substanță")
+        substante.schimbat.connect(self.perimetre.incarca)
+        tab.addTab(substante, "Substanțe")
+
+        tab.addTab(self._parametri(), "Parametri")
+
+    def _perimetru_selectat(self, id_p):
+        self.uat.seteaza_filtru(("perimetru_id", id_p))
+        if id_p is None:
+            self.eticheta_uat.setText("Suprafața pe UAT – selectează un perimetru")
+        else:
+            n = self.con.execute("SELECT denumire FROM perimetre WHERE id=?", (id_p,)).fetchone()[0] or "(fără nume)"
+            self.eticheta_uat.setText(f"Suprafața pe UAT – {n}")
+
+    def _parametri(self) -> QWidget:
+        con = self.con
+        sub = QTabWidget()
+        sub.setDocumentMode(True)
+
+        def bloc(text, tabel):
+            w = QWidget()
+            l = QVBoxLayout(w)
+            l.setContentsMargins(8, 8, 8, 8)
+            l.addWidget(nota(text))
+            l.addWidget(tabel, 1)
+            return w
+
+        sub.addTab(bloc("Rata medie anuală a inflației publicată de INS. Indicele ANRM al anului N = 1 + rata anului N-1 "
+                        "(ex. I2024 = 1,104 din rata 2023 de 10,4%). Un singur tabel pentru garanții și pentru cotele "
+                        "de redevență. Valorile de dinainte de 2023 sunt de verificat.",
+                        TabelBaza(con, "indici_anrm", [C("an", "An", "int", 80), C("rata_medie", "Rata medie anuală INS %", "real", 180)],
+                                  ordine="an DESC", text_adauga="+ An")), "Indici ANRM")
+        sub.addTab(bloc("Cursul din Jurnalul Oficial al UE, din prima zi lucrătoare a lui octombrie; se trece în dreptul "
+                        "anului în care se aplică (cursul din octombrie 2026 → anul 2027).",
+                        TabelBaza(con, "curs_euro", [C("an_aplicare", "Se aplică în anul", "int", 130), C("curs", "Lei / euro", "real", 110, zecimale=4),
+                                                     C("data_publicarii", "Data publicării", latime=130)],
+                                  ordine="an_aplicare DESC", text_adauga="+ Curs")), "Curs euro")
+        sub.addTab(bloc("Cota de redevență pe unitate (euro/t sau euro/m³), pe substanță, valabilă de la anul și trimestrul "
+                        "indicate până la rândul următor al aceleiași substanțe. O cotă nouă = un rând nou.",
+                        TabelBaza(con, "cote_redeventa", [
+                            C("substanta_id", "Substanță", "lista", 170, sursa="SELECT id, denumire FROM substante ORDER BY denumire"),
+                            C("an_de_la", "De la anul", "int", 90), C("trim_de_la", "Trimestrul", "lista", 90, lista=[1, 2, 3, 4]),
+                            C("cota_eur", "Cotă euro / u.m.", "real", 130, zecimale=4), C("observatii", "Sursa / observații", latime=220)],
+                            ordine="substanta_id, an_de_la DESC, trim_de_la DESC", text_adauga="+ Cotă")), "Cote redevență")
+        sub.addTab(bloc("Cota taxei de exploatare pe an (lei / km²). Taxa = suprafața perimetrului × cota anului.",
+                        TabelBaza(con, "cote_taxa_exploatare", [C("an", "An", "int", 80), C("cota_lei_km2", "Lei / km²", "real", 130)],
+                                  ordine="an DESC", text_adauga="+ An")), "Taxa de exploatare")
+        sub.addTab(bloc("Taxa de verificare a perimetrului: suma de bază acoperă un număr de puncte; fiecare punct în plus "
+                        "adaugă suma pe punct. Valorile se iau din ordinul ANRM.",
+                        TabelBaza(con, "taxa_verificare", [C("de_la_data", "Valabil de la (aaaa-ll-zz)", latime=170),
+                                                          C("baza_lei", "Bază lei", "real", 100), C("puncte_incluse", "Puncte incluse", "int", 110),
+                                                          C("lei_punct_suplimentar", "Lei / punct în plus", "real", 140), C("act", "Ordinul ANRM", latime=200)],
+                                  ordine="de_la_data DESC", text_adauga="+ Valoare")), "Taxa de verificare")
+        sub.addTab(bloc("Tranșele cotei valorice a lucrărilor miniere: valoarea devizului fără TVA intră într-o singură tranșă "
+                        "(prima al cărei prag o cuprinde), iar procentul ei se aplică la toată valoarea.",
+                        TabelBaza(con, "transe_cota_valorica", [C("de_la_data", "Valabil de la (aaaa-ll-zz)", latime=170),
+                                                               C("pana_la_lei", "Până la (lei, fără TVA)", "real", 170, zecimale=0),
+                                                               C("procent", "Procent %", "real", 90), C("act", "Ordinul ANRM", latime=220)],
+                                  ordine="de_la_data DESC, pana_la_lei", text_adauga="+ Tranșă")), "Cota valorică")
+        sub.addTab(bloc("Repartizarea redevenței calculate pe destinații (%).",
+                        TabelBaza(con, "repartizare_redeventa", [C("de_la_data", "Valabil de la (aaaa-ll-zz)", latime=170),
+                                                                C("stat_pct", "Buget de stat %", "real", 120), C("judet_pct", "Consiliul Județean %", "real", 150),
+                                                                C("uat_pct", "UAT %", "real", 90), C("act", "Actul normativ", latime=200)],
+                                  ordine="de_la_data DESC", text_adauga="+ Rând")), "Repartizare redevență")
+        return sub

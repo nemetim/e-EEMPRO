@@ -163,6 +163,8 @@ def _actualizeaza(con: sqlite3.Connection) -> None:
         # 0.1.3: localitatea și codul poștal separat de adresă (stradă, număr)
         con.execute("ALTER TABLE firme ADD COLUMN localitate TEXT")
         con.execute("ALTER TABLE firme ADD COLUMN cod_postal TEXT")
+    if "email_inspector" not in c:
+        con.execute("ALTER TABLE firme ADD COLUMN email_inspector TEXT")
     t = _coloane(con, "trezorerii")
     for col in ("cont_redeventa", "cont_taxa_exploatare", "cont_taxa_verificare", "observatii"):
         if col not in t:

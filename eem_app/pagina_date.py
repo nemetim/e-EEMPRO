@@ -84,16 +84,16 @@ class PaginaDate(QWidget):
             ("admin_nume", "Administrator – nume", 150), ("admin_prenume", "Administrator – prenume", 160),
             ("cod_postal", "Cod poștal", 90), ("adresa", "Adresă (stradă, nr.)", 200), ("telefon", "Telefon", 100),
             ("email", "E-mail", 150), ("iban", "IBAN", 200), ("banca", "Banca", 120), ("izrm", "IZRM", 90),
-            ("inspector", "Inspector", 140)]}
+            ("inspector", "Inspector", 140), ("email_inspector", "E-mail inspector", 200)]}
         self.fisa_firma = Fisa(con, "firme", [
             [c["denumire"], c["cui"], c["reg_com"]],
             [c["admin_nume"], c["admin_prenume"], c["telefon"], c["email"]],
             [cj, cl, c["cod_postal"], c["adresa"]],
             [c["iban"], c["banca"], ct],
-            [c["izrm"], c["inspector"]]], titlu="Fișa firmei – selectează sau adaugă o firmă în tabel")
+            [c["izrm"], c["inspector"], c["email_inspector"]]], titlu="Fișa firmei – selectează sau adaugă o firmă în tabel")
         firme = TabelBaza(con, "firme", [
             c["denumire"], c["cui"], c["reg_com"], c["admin_nume"], c["admin_prenume"], cj, cl, c["cod_postal"],
-            c["adresa"], c["telefon"], c["email"], c["iban"], c["banca"], ct, c["izrm"], c["inspector"]],
+            c["adresa"], c["telefon"], c["email"], c["iban"], c["banca"], ct, c["izrm"], c["inspector"], c["email_inspector"]],
             ordine="denumire COLLATE NOCASE", text_adauga="+ Firmă nouă")
         self.firme = firme
 

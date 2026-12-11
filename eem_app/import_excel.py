@@ -12,15 +12,24 @@ FIRME = [("denumire", "Denumire"), ("cui", "CUI"), ("reg_com", "Nr. Reg. Com."),
          ("admin_nume", "Administrator – nume"), ("admin_prenume", "Administrator – prenume"),
          ("judet", "Județ"), ("localitate", "Localitate"), ("cod_postal", "Cod poștal"),
          ("adresa", "Adresă (stradă, nr.)"), ("telefon", "Telefon"), ("email", "E-mail"), ("iban", "IBAN"),
-         ("banca", "Banca"), ("trezorerie", "Trezorerie"), ("izrm", "IZRM"), ("inspector", "Inspector")]
+         ("banca", "Banca"), ("trezorerie", "Trezorerie"), ("izrm", "IZRM"), ("inspector", "Inspector"),
+         ("email_inspector", "E-mail inspector")]
+# alte denumiri acceptate la import pentru aceleași coloane
+ALIAS = {"email": "E-mail inspector", "e-mail inspector": "E-mail inspector", "adresă": "Adresă (stradă, nr.)",
+         "reg. comerțului": "Nr. Reg. Com.", "bancă": "Banca", "administrator nume": "Administrator – nume",
+         "administrator prenume": "Administrator – prenume"}
 PERIMETRE = ["Perimetru", "Substanță", "Nr. puncte", "Suprafață totală km²", "Titular", "Act",
              "Nr. act", "Data actului", "Observații"]
 UAT = ["Perimetru", "UAT", "Suprafață în UAT km²"]
+TITLURI = {t for _, t in FIRME} | set(PERIMETRE) | set(UAT)
 
 
 def _text(v):
     if v is None:
         return None
+    import datetime
+    if isinstance(v, (datetime.datetime, datetime.date)):
+        return f"{v:%d.%m.%Y}"
     if isinstance(v, float) and v.is_integer():
         v = int(v)
     s = str(v).strip()
@@ -46,6 +55,7 @@ def _randuri(ws):
     rows = ws.iter_rows(values_only=True)
     try:
         cap = [(_text(h) or "") for h in next(rows)]
+        cap = [h if h in TITLURI else ALIAS.get(h.lower(), h) for h in cap]
     except StopIteration:
         return
     for r in rows:
@@ -159,7 +169,7 @@ def exporta(con: sqlite3.Connection, fisier: str | Path) -> None:
     ws.title = "Firme"
     foaie(ws, [t for _, t in FIRME],
           con.execute(f"SELECT {', '.join(c for c, _ in FIRME)} FROM firme ORDER BY denumire COLLATE NOCASE"),
-          [30, 12, 16, 18, 20, 14, 26, 10, 36, 14, 30, 28, 16, 24, 14, 18])
+          [30, 12, 16, 18, 20, 14, 26, 10, 36, 14, 30, 28, 16, 24, 14, 18, 30])
     foaie(wb.create_sheet("Perimetre"), PERIMETRE, con.execute(
         "SELECT p.denumire, s.denumire, p.nr_puncte, p.suprafata_km2, f.denumire, p.tip_act, p.nr_act, p.data_act, "
         "p.observatii FROM perimetre p LEFT JOIN substante s ON s.id=p.substanta_id "

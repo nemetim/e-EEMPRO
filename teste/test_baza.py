@@ -55,3 +55,10 @@ assert len(baza.judete()) == 42
 assert "Livada" in baza.localitati_judet(None, {"judet": "Satu Mare"})
 assert "Medieșu Aurit" in baza.localitati_judet(None, {"judet": "Satu Mare"})
 print("e-EEM PRO: județe și localități – OK")
+
+c3 = baza.deschide()
+baza.adauga_trezorerie(c3, {"judet": "Satu Mare"}, "Trezoreria Operativă Municipiul Satu Mare")
+baza.adauga_trezorerie(c3, {"judet": "Cluj"}, "Trezoreria Operativă Municipiul Cluj-Napoca")
+assert baza.trezorerii_judet(c3, {"judet": "Satu Mare"})[0] == "Trezoreria Operativă Municipiul Satu Mare"
+c3.close()
+print("e-EEM PRO: trezorerii – OK")

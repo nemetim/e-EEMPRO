@@ -73,6 +73,7 @@ CREATE TABLE IF NOT EXISTS transe_cota_valorica (
 CREATE TABLE IF NOT EXISTS repartizare_redeventa (
     id INTEGER PRIMARY KEY, de_la_data TEXT, stat_pct REAL, judet_pct REAL, uat_pct REAL, act TEXT);
 CREATE TABLE IF NOT EXISTS setari (cheie TEXT PRIMARY KEY, valoare TEXT);
+CREATE TABLE IF NOT EXISTS trezorerii (id INTEGER PRIMARY KEY, denumire TEXT NOT NULL DEFAULT '', judet TEXT);
 """
 
 # Valori inițiale (se pun doar într-o bază nouă; toate se pot modifica în program)
@@ -205,3 +206,16 @@ def judete(con=None, valori=None) -> list[str]:
 
 def localitati_judet(con, valori) -> list[str]:
     return localitati().get((valori or {}).get("judet") or "", [])
+
+
+def trezorerii_judet(con, valori) -> list[str]:
+    """Trezoreriile din nomenclator; dacă firma are județ, întâi cele din județul ei."""
+    j = (valori or {}).get("judet")
+    rez = [r[0] for r in con.execute(
+        "SELECT denumire FROM trezorerii WHERE denumire <> '' ORDER BY (judet IS NOT ?) , denumire COLLATE NOCASE", (j,))]
+    return rez
+
+
+def adauga_trezorerie(con, valori, text: str) -> None:
+    if not con.execute("SELECT 1 FROM trezorerii WHERE denumire = ?", (text,)).fetchone():
+        con.execute("INSERT INTO trezorerii(denumire, judet) VALUES (?, ?)", (text, (valori or {}).get("judet")))

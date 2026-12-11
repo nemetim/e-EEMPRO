@@ -20,6 +20,7 @@ class Coloana:
     zecimale: int = 2
     optiuni: object = None          # funcție (con, valori_rand) -> listă de texte; pentru liste care depind de rând
     depinde: str | None = None      # câmpul de care depinde lista (ex. localitatea depinde de județ)
+    adauga_nou: object = None       # funcție (con, valori_rand, text): o valoare scrisă care nu e în listă intră în listă
 
 
 def _format_numar(v, zecimale: int) -> str:
@@ -136,6 +137,9 @@ class TabelBaza(QWidget):
                     cb.completer().setCompletionMode(QCompleter.PopupCompletion)
                     cb.completer().setFilterMode(Qt.MatchContains)
                     cb.activated.connect(lambda _i, rr=r[0], cc=c, w=cb: self._salveaza(rr, cc.camp, w.currentData()))
+                    if c.adauga_nou:
+                        cb.lineEdit().editingFinished.connect(
+                            lambda rr=r[0], cc=c, w=cb, vv=valori: self._valoare_noua(rr, cc, w, vv))
                 else:
                     cb.currentIndexChanged.connect(lambda _i, rr=r[0], cc=c, w=cb: self._salveaza(rr, cc.camp, w.currentData()))
                 self.t.setCellWidget(rand, j, cb)
@@ -150,6 +154,16 @@ class TabelBaza(QWidget):
                 if c.tip in ("real", "int"):
                     it.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
                 self.t.setItem(rand, j, it)
+
+    def _valoare_noua(self, id_rand, c: Coloana, cb: QComboBox, valori):
+        text = cb.currentText().strip()
+        if not text or cb.findText(text) >= 0 and cb.currentData() == text:
+            return
+        if cb.findText(text) < 0:
+            c.adauga_nou(self.con, valori, text)
+            cb.addItem(text, text)
+            cb.setCurrentIndex(cb.findText(text))
+        self._salveaza(id_rand, c.camp, text)
 
     def calculeaza(self, camp: str, id_rand: int) -> str:
         """Suprascrisă pentru coloanele calculate."""

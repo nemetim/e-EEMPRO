@@ -6,7 +6,7 @@ import sqlite3
 from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QSplitter, QTabWidget, QVBoxLayout, QWidget)
 from PySide6.QtCore import Qt
 
-from .baza import judete, localitati_judet, um_substanta
+from .baza import adauga_trezorerie, judete, localitati_judet, trezorerii_judet, um_substanta
 from .tabel import Coloana as C, TabelBaza
 
 
@@ -66,7 +66,7 @@ class PaginaDate(QWidget):
             C("localitate", "Localitate", "lista", 200, optiuni=localitati_judet, depinde="judet"), C("cod_postal", "Cod poștal", latime=90),
             C("adresa", "Adresă (stradă, nr.)", latime=200),
             C("telefon", "Telefon", latime=100), C("email", "E-mail", latime=150), C("iban", "IBAN", latime=200),
-            C("banca", "Banca", latime=120), C("trezorerie", "Trezorerie", latime=120), C("izrm", "IZRM", latime=90),
+            C("banca", "Banca", latime=120), C("trezorerie", "Trezorerie", "lista", 220, optiuni=trezorerii_judet, adauga_nou=adauga_trezorerie), C("izrm", "IZRM", latime=90),
             C("inspector", "Inspector", latime=140)], ordine="denumire COLLATE NOCASE", text_adauga="+ Firmă nouă")
         tab.addTab(firme, "Firme")
 
@@ -113,6 +113,19 @@ class PaginaDate(QWidget):
             ordine="denumire COLLATE NOCASE", text_adauga="+ Substanță")
         substante.schimbat.connect(self.perimetre.incarca)
         tab.addTab(substante, "Substanțe")
+
+        trez = QWidget()
+        tl = QVBoxLayout(trez)
+        tl.setContentsMargins(8, 8, 8, 8)
+        tl.addWidget(nota("Lista trezoreriilor din care se alege la firme. O trezorerie nouă se poate adăuga aici sau "
+                          "scriind-o direct în coloana Trezorerie a firmei; în listă apar întâi cele din județul firmei."))
+        self.trezorerii = TabelBaza(con, "trezorerii", [
+            C("denumire", "Trezorerie", latime=320), C("judet", "Județ", "lista", 150, optiuni=judete)],
+            ordine="judet, denumire COLLATE NOCASE", text_adauga="+ Trezorerie")
+        tl.addWidget(self.trezorerii, 1)
+        self.trezorerii.schimbat.connect(firme.incarca)
+        tab.addTab(trez, "Trezorerii")
+        tab.currentChanged.connect(lambda i: self.trezorerii.incarca() if tab.widget(i) is trez else None)
 
         tab.addTab(self._parametri(), "Parametri")
 

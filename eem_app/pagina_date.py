@@ -13,17 +13,21 @@ from .import_excel import exporta, importa
 from .tabel import Coloana as C, TabelBaza
 
 
-def antet(titlu: str, descriere: str) -> QWidget:
+def antet(titlu: str, descriere: str, compact: bool = False) -> QWidget:
     w = QWidget()
     l = QVBoxLayout(w)
-    l.setContentsMargins(0, 0, 0, 8)
+    l.setContentsMargins(0, 0, 0, 2 if compact else 8)
     t = QLabel(titlu)
     t.setObjectName("titlu")
     d = QLabel(descriere)
     d.setObjectName("descriere")
     d.setWordWrap(True)
     l.addWidget(t)
-    l.addWidget(d)
+    if compact:                       # descrierea apare doar când ții mouse-ul pe titlu
+        t.setToolTip(descriere)
+        t.setStyleSheet("font-size: 14pt;")
+    else:
+        l.addWidget(d)
     return w
 
 
@@ -60,11 +64,12 @@ class PaginaDate(QWidget):
         super().__init__(parent)
         self.con = con
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(24, 20, 24, 20)
+        lay.setContentsMargins(16, 8, 16, 8)
+        lay.setSpacing(4)
         cap = QHBoxLayout()
         cap.addWidget(antet("Date de bază",
                             "Firmele și perimetrele se introduc o singură dată; toate celelalte module își iau "
-                            "datele de aici. Orice modificare se salvează imediat."), 1)
+                            "datele de aici. Orice modificare se salvează imediat.", compact=True), 1)
         b_imp = QPushButton("Importă din Excel…")
         b_exp = QPushButton("Exportă în Excel…")
         b_imp.clicked.connect(self._importa)
@@ -129,7 +134,7 @@ class PaginaDate(QWidget):
         jfl.addWidget(et)
         jfl.addWidget(firme)
         fw.addWidget(jos_f)
-        fw.setSizes([330, 330])
+        fw.setSizes([222, 528])
         tab.addTab(fw, "Firme")
 
         # Perimetre: fișa perimetrului și suprafețele pe UAT, sus; tabelul tuturor perimetrelor, jos
@@ -163,16 +168,17 @@ class PaginaDate(QWidget):
         sus = QWidget()
         sl = QHBoxLayout(sus)
         sl.setContentsMargins(0, 0, 0, 0)
-        sl.addWidget(self.fisa_perim, 3)
+        sl.addWidget(self.fisa_perim, 5)
         uat_card = QFrame()
         uat_card.setObjectName("card")
         ul = QVBoxLayout(uat_card)
-        ul.setContentsMargins(12, 12, 12, 12)
+        ul.setContentsMargins(8, 6, 8, 6)
+        ul.setSpacing(4)
         self.eticheta_uat = QLabel("Suprafața pe UAT")
         self.eticheta_uat.setObjectName("cardTitlu")
         ul.addWidget(self.eticheta_uat)
-        ul.addWidget(nota("Partea UAT (45%) din redevență se împarte proporțional cu aceste suprafețe; "
-                          "suma lor trebuie să fie egală cu suprafața totală."))
+        self.eticheta_uat.setToolTip("Partea UAT (45%) din redevență se împarte proporțional cu aceste suprafețe; "
+                                     "suma lor trebuie să fie egală cu suprafața totală.")
         ul.addWidget(self.uat, 1)
         sl.addWidget(uat_card, 2)
         jos = QWidget()
@@ -185,7 +191,7 @@ class PaginaDate(QWidget):
         pw = QSplitter(Qt.Vertical)
         pw.addWidget(sus)
         pw.addWidget(jos)
-        pw.setSizes([330, 330])
+        pw.setSizes([185, 565])
         tab.addTab(pw, "Perimetre")
         firme.schimbat.connect(self.perimetre.incarca)
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import (QComboBox, QCompleter, QFrame, QGridLayout, QLabel, QLineEdit, QMessageBox, QScrollArea,
+from PySide6.QtWidgets import (QComboBox, QCompleter, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QScrollArea,
                                QVBoxLayout, QWidget)
 
 from .tabel import Coloana, _citeste_numar, _format_numar
@@ -27,22 +27,31 @@ class Fisa(QScrollArea):
         corp = QFrame()
         corp.setObjectName("card")
         v = QVBoxLayout(corp)
-        v.setContentsMargins(16, 14, 16, 14)
+        v.setContentsMargins(10, 6, 10, 6)
+        v.setSpacing(4)
         self.titlu = QLabel(titlu)
         self.titlu.setObjectName("cardTitlu")
         v.addWidget(self.titlu)
         g = QGridLayout()
-        g.setHorizontalSpacing(12)
-        g.setVerticalSpacing(4)
+        g.setHorizontalSpacing(14)
+        g.setVerticalSpacing(3)
         latime = 12                                  # grilă de 12: încap 1, 2, 3, 4 sau 6 câmpuri pe linie
         for i, rand in enumerate(randuri):
             span = latime // len(rand)
             for j, c in enumerate(rand):
+                # eticheta pe același rând cu câmpul: fișa ocupă jumătate din înălțime
                 e = QLabel(c.titlu)
                 e.setObjectName("eticheta")
                 w = self._camp(c)
-                g.addWidget(e, 2 * i, j * span, 1, span)
-                g.addWidget(w, 2 * i + 1, j * span, 1, span)
+                w.setMinimumHeight(24)
+                w.setMaximumHeight(26)
+                cel = QWidget()
+                h = QHBoxLayout(cel)
+                h.setContentsMargins(0, 0, 0, 0)
+                h.setSpacing(6)
+                h.addWidget(e)
+                h.addWidget(w, 1)
+                g.addWidget(cel, i, j * span, 1, span)
                 self.campuri[c.camp] = w
         for k in range(latime):
             g.setColumnStretch(k, 1)

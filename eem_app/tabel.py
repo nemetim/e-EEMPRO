@@ -55,6 +55,12 @@ class TabelBaza(QWidget):
         self.t = QTableWidget(0, len(coloane))
         self.t.setHorizontalHeaderLabels([c.titlu for c in coloane])
         self.t.verticalHeader().setVisible(False)
+        self.t.verticalHeader().setDefaultSectionSize(22)          # rânduri înguste: încap cât mai multe
+        self.t.verticalHeader().setMinimumSectionSize(20)
+        self.t.setStyleSheet("QTableWidget QComboBox { min-height: 18px; max-height: 21px; border: none; "
+                             "padding: 0 4px; background: transparent; } "
+                             "QTableWidget QComboBox QLineEdit { min-height: 18px; padding: 0; } "
+                             "QTableWidget { font-size: 9pt; }")
         self.t.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.t.setSelectionMode(QAbstractItemView.SingleSelection)
         self.t.setAlternatingRowColors(False)
@@ -67,8 +73,10 @@ class TabelBaza(QWidget):
         self.t.itemSelectionChanged.connect(lambda: self.selectat.emit(self.id_selectat()))
 
         self.b_adauga = QPushButton(text_adauga)
+        self.b_adauga.setMaximumHeight(26)
         self.b_adauga.setObjectName("primar")
         self.b_sterge = QPushButton("Șterge rândul")
+        self.b_sterge.setMaximumHeight(26)
         self.b_adauga.clicked.connect(self.adauga)
         self.b_sterge.clicked.connect(self.sterge)
         bara = QHBoxLayout()

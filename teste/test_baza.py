@@ -36,3 +36,16 @@ for i in range(w.nav.count()):
     w.nav.setCurrentRow(i)
     app.processEvents()
 print("e-EEM: baza de date și fereastra – OK")
+
+# Migrarea unei baze 0.1.1: administratorul scris întreg se împarte în nume și prenume
+import sqlite3
+vechi = Path(os.environ["EEM_DOSAR"]) / "veche.sqlite"
+v = sqlite3.connect(str(vechi))
+v.execute("CREATE TABLE firme (id INTEGER PRIMARY KEY, denumire TEXT NOT NULL DEFAULT '', cui TEXT, reg_com TEXT, "
+          "administrator TEXT, adresa TEXT, telefon TEXT, email TEXT, iban TEXT, banca TEXT, trezorerie TEXT, izrm TEXT, inspector TEXT)")
+v.execute("INSERT INTO firme(denumire, administrator) VALUES ('X SRL', 'POPESCU Ion Mihai')")
+v.commit(); v.close()
+c2 = baza.deschide(vechi)
+assert c2.execute("SELECT admin_nume, admin_prenume FROM firme").fetchone() == ("POPESCU", "Ion Mihai")
+c2.close()
+print("e-EEM PRO: migrarea nume / prenume – OK")

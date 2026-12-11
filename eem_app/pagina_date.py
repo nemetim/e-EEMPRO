@@ -61,7 +61,8 @@ class PaginaDate(QWidget):
 
         firme = TabelBaza(con, "firme", [
             C("denumire", "Denumire", latime=200), C("cui", "CUI", latime=90), C("reg_com", "Nr. Reg. Com.", latime=110),
-            C("administrator", "Administrator", latime=150), C("adresa", "Adresă", latime=220),
+            C("admin_nume", "Administrator – nume", latime=150), C("admin_prenume", "Administrator – prenume", latime=160),
+            C("adresa", "Adresă", latime=220),
             C("telefon", "Telefon", latime=100), C("email", "E-mail", latime=150), C("iban", "IBAN", latime=200),
             C("banca", "Banca", latime=120), C("trezorerie", "Trezorerie", latime=120), C("izrm", "IZRM", latime=90),
             C("inspector", "Inspector", latime=140)], ordine="denumire COLLATE NOCASE", text_adauga="+ Firmă nouă")

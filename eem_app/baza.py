@@ -105,12 +105,30 @@ def _initial(con: sqlite3.Connection) -> None:
                          ("2026-01-01", 600000, 0.8, "exemplu – de completat din ordin")])
 
 
+def _coloane(con: sqlite3.Connection, tabela: str) -> set[str]:
+    return {r[1] for r in con.execute(f"PRAGMA table_info({tabela})")}
+
+
+def _actualizeaza(con: sqlite3.Connection) -> None:
+    """Aduce o bază mai veche la structura curentă, fără să piardă date."""
+    c = _coloane(con, "firme")
+    if "admin_nume" not in c:
+        # 0.1.2: administratorul are nume și prenume separate (documentele le folosesc separat)
+        con.execute("ALTER TABLE firme ADD COLUMN admin_nume TEXT")
+        con.execute("ALTER TABLE firme ADD COLUMN admin_prenume TEXT")
+        for id_f, tot in con.execute("SELECT id, administrator FROM firme WHERE administrator IS NOT NULL").fetchall():
+            parti = tot.split(maxsplit=1)
+            con.execute("UPDATE firme SET admin_nume=?, admin_prenume=? WHERE id=?",
+                        (parti[0], parti[1] if len(parti) > 1 else None, id_f))
+
+
 def deschide(cale: Path | None = None) -> sqlite3.Connection:
     cale = cale or fisier_baza()
     cale.parent.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(str(cale))
     con.execute("PRAGMA foreign_keys = ON")
     con.executescript(SCHEMA)
+    _actualizeaza(con)
     _initial(con)
     con.commit()
     return con

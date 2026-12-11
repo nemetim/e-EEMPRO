@@ -89,7 +89,11 @@ INDICI = {1999: 45.8, 2000: 45.7, 2001: 34.5, 2002: 22.5, 2003: 15.3, 2004: 11.9
 
 
 # Cursul euro (JO al UE, prima zi lucrătoare din octombrie a anului anterior), pe anul în care se aplică
-CURS_EURO = {2023: 4.9479, 2024: 4.9748, 2025: 4.9759, 2026: 5.0821}
+CURS_EURO = {2015: 4.4090, 2016: 4.4159, 2017: 4.4505, 2018: 4.5878, 2019: 4.6605, 2020: 4.7511, 2021: 4.8740,
+             2022: 4.9470, 2023: 4.9479, 2024: 4.9748, 2025: 4.9759, 2026: 5.0821}
+# Cota taxei de exploatare (lei / km²), pe ani (lista ing. Mihai Nemeti, 11.12.2026)
+TAXA_EXPLOATARE = {2015: 34180, 2016: 34180, 2017: 34180, 2018: 34180, 2019: 34180, 2020: 35923, 2021: 35923,
+                   2022: 41275, 2023: 48044, 2024: 53041, 2025: 56011, 2026: 60100}
 
 
 # Trezoreriile și conturile lor (lista ing. Mihai Nemeti, 11.12.2026): denumire, județ, cont redevențe miniere,
@@ -110,6 +114,8 @@ TREZORERII = [
 
 
 def _initial(con: sqlite3.Connection) -> None:
+    for an, cota in TAXA_EXPLOATARE.items():
+        con.execute("INSERT OR IGNORE INTO cote_taxa_exploatare(an, cota_lei_km2) VALUES (?, ?)", (an, cota))
     for den, jud, red, tax in TREZORERII:
         ex = con.execute("SELECT id, cont_redeventa, cont_taxa_exploatare, judet FROM trezorerii "
                          "WHERE upper(denumire) = upper(?)", (den,)).fetchone()
@@ -129,8 +135,6 @@ def _initial(con: sqlite3.Connection) -> None:
     if con.execute("SELECT COUNT(*) FROM repartizare_redeventa").fetchone()[0] == 0:
         con.execute("INSERT INTO repartizare_redeventa(de_la_data, stat_pct, judet_pct, uat_pct, act) "
                     "VALUES ('2000-01-01', 20, 35, 45, 'de completat')")
-    if con.execute("SELECT COUNT(*) FROM cote_taxa_exploatare").fetchone()[0] == 0:
-        con.execute("INSERT INTO cote_taxa_exploatare(an, cota_lei_km2) VALUES (2026, 60100)")
     if con.execute("SELECT COUNT(*) FROM taxa_verificare").fetchone()[0] == 0:
         con.execute("INSERT INTO taxa_verificare(de_la_data, baza_lei, puncte_incluse, "
                     "lei_punct_suplimentar, act) VALUES ('2026-01-01', 720, 5, 150, 'de verificat cu ordinul ANRM')")

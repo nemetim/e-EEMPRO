@@ -10,6 +10,8 @@ con = baza.deschide()
 assert con.execute("SELECT COUNT(*) FROM substante").fetchone()[0] == 8
 assert abs(baza.indice_anrm(con, 2024) - 1.104) < 1e-9, "I2024 trebuie să fie 1,104"
 assert con.execute("SELECT curs FROM curs_euro WHERE an_aplicare=2026").fetchone()[0] == 5.0821
+assert con.execute("SELECT COUNT(*) FROM curs_euro").fetchone()[0] == 12
+assert con.execute("SELECT cota_lei_km2 FROM cote_taxa_exploatare WHERE an=2022").fetchone()[0] == 41275
 # indicele cumulat față de 2023 (ca în tabelul de cote): 2025 → 1,166, 2026 → 1,251
 cum = 1.0
 for an in (2024, 2025, 2026):

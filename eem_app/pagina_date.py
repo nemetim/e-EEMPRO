@@ -3,11 +3,13 @@ from __future__ import annotations
 
 import sqlite3
 
-from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QSplitter, QTabWidget, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QFileDialog, QFrame, QHBoxLayout, QLabel, QMessageBox, QPushButton, QSplitter,
+                               QTabWidget, QVBoxLayout, QWidget)
 from PySide6.QtCore import Qt
 
 from .baza import adauga_trezorerie, judete, localitati_judet, trezorerii_judet, um_substanta
 from .fisa import Fisa
+from .import_excel import exporta, importa
 from .tabel import Coloana as C, TabelBaza
 
 
@@ -48,15 +50,28 @@ class TabelPerimetre(TabelBaza):
         return ""
 
 
+class FisaPerimetru(Fisa):
+    def calculeaza(self, camp):
+        return TabelPerimetre.calculeaza(self, camp, self.id_rand)
+
+
 class PaginaDate(QWidget):
     def __init__(self, con: sqlite3.Connection, parent=None):
         super().__init__(parent)
         self.con = con
         lay = QVBoxLayout(self)
         lay.setContentsMargins(24, 20, 24, 20)
-        lay.addWidget(antet("Date de bază",
+        cap = QHBoxLayout()
+        cap.addWidget(antet("Date de bază",
                             "Firmele și perimetrele se introduc o singură dată; toate celelalte module își iau "
-                            "datele de aici. Orice modificare se salvează imediat."))
+                            "datele de aici. Orice modificare se salvează imediat."), 1)
+        b_imp = QPushButton("Importă din Excel…")
+        b_exp = QPushButton("Exportă în Excel…")
+        b_imp.clicked.connect(self._importa)
+        b_exp.clicked.connect(self._exporta)
+        cap.addWidget(b_imp, 0, Qt.AlignTop)
+        cap.addWidget(b_exp, 0, Qt.AlignTop)
+        lay.addLayout(cap)
         tab = QTabWidget()
         lay.addWidget(tab, 1)
 
@@ -111,40 +126,60 @@ class PaginaDate(QWidget):
         fw.setSizes([330, 330])
         tab.addTab(fw, "Firme")
 
-        # Perimetre: tabelul sus, suprafețele pe UAT ale perimetrului selectat jos
-        pw = QWidget()
-        pl = QVBoxLayout(pw)
-        pl.setContentsMargins(8, 8, 8, 8)
-        self.perimetre = TabelPerimetre(con, "perimetre", [
-            C("denumire", "Perimetru", latime=170),
-            C("substanta_id", "Substanță", "lista", 150, sursa="SELECT id, denumire FROM substante ORDER BY denumire"),
-            C("um", "U.M.", "calculat", 60),
-            C("nr_puncte", "Nr. puncte", "int", 80),
-            C("suprafata_km2", "Suprafață km²", "real", 105, zecimale=3),
-            C("firma_id", "Titular", "lista", 190, sursa="SELECT id, denumire FROM firme ORDER BY denumire"),
-            C("tip_act", "Act", "lista", 90, lista=["Licență", "Permis"]),
-            C("nr_act", "Nr. act", latime=100), C("data_act", "Data actului", latime=100),
-            C("suma_uat", "Suma pe UAT km²", "calculat", 130), C("observatii", "Observații", latime=200)],
-            ordine="denumire COLLATE NOCASE", text_adauga="+ Perimetru nou")
+        # Perimetre: fișa perimetrului și suprafețele pe UAT, sus; tabelul tuturor perimetrelor, jos
+        cp = {
+            "denumire": C("denumire", "Perimetru", latime=170),
+            "substanta_id": C("substanta_id", "Substanță", "lista", 150, sursa="SELECT id, denumire FROM substante ORDER BY denumire"),
+            "um": C("um", "U.M.", "calculat", 60),
+            "nr_puncte": C("nr_puncte", "Nr. puncte de contur", "int", 80),
+            "suprafata_km2": C("suprafata_km2", "Suprafață totală km²", "real", 105, zecimale=3),
+            "firma_id": C("firma_id", "Titular", "lista", 190, sursa="SELECT id, denumire FROM firme ORDER BY denumire"),
+            "tip_act": C("tip_act", "Act", "lista", 90, lista=["Licență", "Permis"]),
+            "nr_act": C("nr_act", "Nr. act", latime=100), "data_act": C("data_act", "Data actului", latime=100),
+            "suma_uat": C("suma_uat", "Suma pe UAT km²", "calculat", 130),
+            "observatii": C("observatii", "Observații", latime=200)}
+        self.fisa_perim = FisaPerimetru(con, "perimetre", [
+            [cp["denumire"], cp["substanta_id"], cp["um"]],
+            [cp["firma_id"], cp["tip_act"], cp["nr_act"], cp["data_act"]],
+            [cp["nr_puncte"], cp["suprafata_km2"], cp["suma_uat"]],
+            [cp["observatii"]]], titlu="Fișa perimetrului – selectează sau adaugă un perimetru în tabel")
+        self.perimetre = TabelPerimetre(con, "perimetre", list(cp.values()),
+                                        ordine="denumire COLLATE NOCASE", text_adauga="+ Perimetru nou")
         self.uat = TabelBaza(con, "perimetre_uat", [
-            C("uat", "UAT", latime=220), C("suprafata_km2", "Suprafață în UAT km²", "real", 160, zecimale=3)],
+            C("uat", "UAT", latime=200), C("suprafata_km2", "Suprafață în UAT km²", "real", 150, zecimale=3)],
             filtru=("perimetru_id", None), text_adauga="+ UAT")
-        self.eticheta_uat = QLabel("Suprafața pe UAT – selectează un perimetru")
-        self.eticheta_uat.setObjectName("cardTitlu")
         self.perimetre.selectat.connect(self._perimetru_selectat)
-        self.uat.schimbat.connect(self.perimetre._reimprospateaza_calculate)
+        self.uat.schimbat.connect(self._uat_schimbat)
+        self.fisa_perim.schimbat.connect(self._fisa_perim_schimbata)
+        firme.schimbat.connect(self.perimetre.incarca)
+        self.fisa_firma.schimbat.connect(self.perimetre.incarca)
+
+        sus = QWidget()
+        sl = QHBoxLayout(sus)
+        sl.setContentsMargins(0, 0, 0, 0)
+        sl.addWidget(self.fisa_perim, 3)
+        uat_card = QFrame()
+        uat_card.setObjectName("card")
+        ul = QVBoxLayout(uat_card)
+        ul.setContentsMargins(12, 12, 12, 12)
+        self.eticheta_uat = QLabel("Suprafața pe UAT")
+        self.eticheta_uat.setObjectName("cardTitlu")
+        ul.addWidget(self.eticheta_uat)
+        ul.addWidget(nota("Partea UAT (45%) din redevență se împarte proporțional cu aceste suprafețe; "
+                          "suma lor trebuie să fie egală cu suprafața totală."))
+        ul.addWidget(self.uat, 1)
+        sl.addWidget(uat_card, 2)
         jos = QWidget()
         jl = QVBoxLayout(jos)
         jl.setContentsMargins(0, 8, 0, 0)
-        jl.addWidget(self.eticheta_uat)
-        jl.addWidget(nota("La un perimetru pe mai multe UAT-uri, partea de 45% din redevență se împarte proporțional "
-                          "cu aceste suprafețe. Suma lor trebuie să fie egală cu suprafața totală."))
-        jl.addWidget(self.uat)
-        split = QSplitter(Qt.Vertical)
-        split.addWidget(self.perimetre)
-        split.addWidget(jos)
-        split.setSizes([420, 220])
-        pl.addWidget(split)
+        et = QLabel("Toate perimetrele")
+        et.setObjectName("cardTitlu")
+        jl.addWidget(et)
+        jl.addWidget(self.perimetre)
+        pw = QSplitter(Qt.Vertical)
+        pw.addWidget(sus)
+        pw.addWidget(jos)
+        pw.setSizes([330, 330])
         tab.addTab(pw, "Perimetre")
         firme.schimbat.connect(self.perimetre.incarca)
 
@@ -174,13 +209,47 @@ class PaginaDate(QWidget):
 
         tab.addTab(self._parametri(), "Parametri")
 
+    def _importa(self):
+        f, _ = QFileDialog.getOpenFileName(self, "Importă firme și perimetre", "", "Excel (*.xlsx)")
+        if not f:
+            return
+        try:
+            rez = importa(self.con, f)
+        except Exception as e:
+            self.con.rollback()
+            QMessageBox.warning(self, "Importul nu a reușit", f"{type(e).__name__}: {e}")
+            return
+        self.firme.incarca()
+        self.perimetre.incarca()
+        self.trezorerii.incarca()
+        QMessageBox.information(self, "Import încheiat", "\n".join(f"{k}: {v}" for k, v in rez.items()))
+
+    def _exporta(self):
+        f, _ = QFileDialog.getSaveFileName(self, "Exportă firme și perimetre", "Date de baza e-EEM PRO.xlsx", "Excel (*.xlsx)")
+        if f:
+            exporta(self.con, f)
+            QMessageBox.information(self, "Export încheiat", f"Datele au fost salvate în:\n{f}")
+
     def _perimetru_selectat(self, id_p):
         self.uat.seteaza_filtru(("perimetru_id", id_p))
-        if id_p is None:
-            self.eticheta_uat.setText("Suprafața pe UAT – selectează un perimetru")
-        else:
-            n = self.con.execute("SELECT denumire FROM perimetre WHERE id=?", (id_p,)).fetchone()[0] or "(fără nume)"
-            self.eticheta_uat.setText(f"Suprafața pe UAT – {n}")
+        self.fisa_perim.incarca(id_p)
+        n = (self.fisa_perim.valori.get("denumire") or "(perimetru nou)") if id_p else None
+        self.fisa_perim.titlu.setText(f"Fișa perimetrului – {n}" if n else
+                                      "Fișa perimetrului – selectează sau adaugă un perimetru în tabel")
+        self.eticheta_uat.setText(f"Suprafața pe UAT – {n}" if n else "Suprafața pe UAT")
+
+    def _fisa_perim_schimbata(self):
+        id_p = self.fisa_perim.id_rand
+        self.perimetre.incarca()
+        if id_p in self.perimetre.ids:
+            self.perimetre.t.blockSignals(True)
+            self.perimetre.t.selectRow(self.perimetre.ids.index(id_p))
+            self.perimetre.t.blockSignals(False)
+        self._perimetru_selectat(id_p)
+
+    def _uat_schimbat(self):
+        self.perimetre._reimprospateaza_calculate()
+        self.fisa_perim.incarca(self.fisa_perim.id_rand)
 
     def _parametri(self) -> QWidget:
         con = self.con

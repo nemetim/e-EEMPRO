@@ -21,7 +21,7 @@ jobs:
       - name: Bibliotecile
         run: |
           python -m pip install --upgrade pip
-          pip install PySide6
+          pip install PySide6 openpyxl
       - name: PyInstaller cu bootloader compilat aici (fără alarme false la antivirus)
         shell: pwsh
         run: |

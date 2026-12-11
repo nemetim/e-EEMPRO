@@ -62,3 +62,13 @@ baza.adauga_trezorerie(c3, {"judet": "Cluj"}, "Trezoreria Operativă Municipiul 
 assert baza.trezorerii_judet(c3, {"judet": "Satu Mare"})[0] == "Trezoreria Operativă Municipiul Satu Mare"
 c3.close()
 print("e-EEM PRO: trezorerii – OK")
+
+# Exportul și importul în Excel păstrează datele
+from eem_app.import_excel import exporta, importa
+c4 = baza.deschide()
+f = Path(os.environ["EEM_DOSAR"]) / "export.xlsx"
+exporta(c4, f)
+rez = importa(c4, f)
+assert rez["firme noi"] == 0 and rez["perimetre noi"] == 0, rez
+c4.close()
+print("e-EEM PRO: export / import Excel – OK")

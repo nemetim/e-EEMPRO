@@ -5,10 +5,10 @@ from __future__ import annotations
 import sqlite3
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import (QComboBox, QCompleter, QFrame, QGridLayout, QLabel, QLineEdit, QScrollArea,
+from PySide6.QtWidgets import (QComboBox, QCompleter, QFrame, QGridLayout, QLabel, QLineEdit, QMessageBox, QScrollArea,
                                QVBoxLayout, QWidget)
 
-from .tabel import Coloana
+from .tabel import Coloana, _citeste_numar, _format_numar
 
 
 class Fisa(QScrollArea):
@@ -66,8 +66,34 @@ class Fisa(QScrollArea):
             cb.activated.connect(lambda _i, cc=c, w=cb: self._salveaza(cc, w.currentData()))
             return cb
         le = QLineEdit()
-        le.editingFinished.connect(lambda cc=c, w=le: self._salveaza(cc, w.text().strip() or None))
+        if c.tip == "calculat":
+            le.setReadOnly(True)
+            le.setStyleSheet("background: #F4F6F8;")
+            return le
+        if c.tip in ("real", "int"):
+            le.setProperty("numeric", True)
+            le.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        le.editingFinished.connect(lambda cc=c, w=le: self._text(cc, w))
         return le
+
+    def _text(self, c: Coloana, le: QLineEdit):
+        text = le.text().strip()
+        try:
+            if c.tip == "real":
+                v = _citeste_numar(text)
+            elif c.tip == "int":
+                v = None if not text else int(_citeste_numar(text))
+            else:
+                v = text or None
+        except ValueError:
+            QMessageBox.warning(self, "Valoare greșită", f"„{text}” nu este un număr.")
+            self.incarca(self.id_rand)
+            return
+        self._salveaza(c, v)
+
+    def calculeaza(self, camp: str) -> str:
+        """Suprascrisă pentru câmpurile calculate (se afișează, nu se scriu)."""
+        return ""
 
     def _umple_lista(self, c: Coloana, cb: QComboBox, v):
         cb.blockSignals(True)
@@ -96,14 +122,18 @@ class Fisa(QScrollArea):
         if id_rand is None:
             self.valori = {}
         else:
-            r = self.con.execute(f"SELECT {', '.join(c.camp for c in cols)} FROM {self.tabela} WHERE id=?",
-                                 (id_rand,)).fetchone()
-            self.valori = dict(zip([c.camp for c in cols], r)) if r else {}
+            camp = [c.camp for c in cols if c.tip != "calculat"]
+            r = self.con.execute(f"SELECT {', '.join(camp)} FROM {self.tabela} WHERE id=?", (id_rand,)).fetchone()
+            self.valori = dict(zip(camp, r)) if r else {}
         for c in cols:
             w = self.campuri[c.camp]
             v = self.valori.get(c.camp)
             if isinstance(w, QComboBox):
                 self._umple_lista(c, w, v)
+            elif c.tip == "calculat":
+                w.setText(self.calculeaza(c.camp) if id_rand is not None else "")
+            elif c.tip == "real":
+                w.setText(_format_numar(v, c.zecimale))
             else:
                 w.setText("" if v is None else str(v))
             w.setEnabled(id_rand is not None)

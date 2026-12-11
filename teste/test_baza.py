@@ -9,6 +9,12 @@ from eem_app import baza
 con = baza.deschide()
 assert con.execute("SELECT COUNT(*) FROM substante").fetchone()[0] == 8
 assert abs(baza.indice_anrm(con, 2024) - 1.104) < 1e-9, "I2024 trebuie să fie 1,104"
+assert con.execute("SELECT curs FROM curs_euro WHERE an_aplicare=2026").fetchone()[0] == 5.0821
+# indicele cumulat față de 2023 (ca în tabelul de cote): 2025 → 1,166, 2026 → 1,251
+cum = 1.0
+for an in (2024, 2025, 2026):
+    cum *= baza.indice_anrm(con, an)
+    assert round(cum, 3) == {2024: 1.104, 2025: 1.166, 2026: 1.251}[an], (an, cum)
 con.execute("INSERT INTO firme(denumire) VALUES ('Firmă test')")
 fid = con.execute("SELECT id FROM firme").fetchone()[0]
 sid = con.execute("SELECT id FROM substante WHERE cod='NP'").fetchone()[0]

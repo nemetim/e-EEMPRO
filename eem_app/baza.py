@@ -88,7 +88,13 @@ INDICI = {1999: 45.8, 2000: 45.7, 2001: 34.5, 2002: 22.5, 2003: 15.3, 2004: 11.9
           2020: 2.63, 2021: 5.05, 2022: 13.8, 2023: 10.4, 2024: 5.6, 2025: 7.3}
 
 
+# Cursul euro (JO al UE, prima zi lucrătoare din octombrie a anului anterior), pe anul în care se aplică
+CURS_EURO = {2023: 4.9479, 2024: 4.9748, 2025: 4.9759, 2026: 5.0821}
+
+
 def _initial(con: sqlite3.Connection) -> None:
+    for an, curs in CURS_EURO.items():
+        con.execute("INSERT OR IGNORE INTO curs_euro(an_aplicare, curs) VALUES (?, ?)", (an, curs))
     if con.execute("SELECT COUNT(*) FROM substante").fetchone()[0] == 0:
         con.executemany("INSERT INTO substante(denumire, cod, um) VALUES (?,?,?)", SUBSTANTE)
     if con.execute("SELECT COUNT(*) FROM indici_anrm").fetchone()[0] == 0:

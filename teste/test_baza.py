@@ -82,3 +82,8 @@ rez = importa(c4, f)
 assert rez["firme noi"] == 0 and rez["perimetre noi"] == 0, rez
 c4.close()
 print("e-EEM PRO: export / import Excel – OK")
+
+assert baza.cod_postal("Satu Mare", "Iojib (com. Medieșu Aurit)") == "447187"
+assert baza.cod_postal("Satu Mare", "Livada") == "447180"
+assert baza.cod_postal("Satu Mare", "Satu Mare") is None      # oraș mare: codul depinde de stradă
+print("e-EEM PRO: coduri poștale – OK")

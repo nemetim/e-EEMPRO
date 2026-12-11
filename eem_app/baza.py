@@ -181,6 +181,7 @@ def deschide(cale: Path | None = None) -> sqlite3.Connection:
     con.executescript(SCHEMA)
     _actualizeaza(con)
     _initial(con)
+    completeaza_coduri_lipsa(con)
     con.commit()
     return con
 
@@ -263,3 +264,55 @@ def trezorerii_judet(con, valori) -> list[str]:
 def adauga_trezorerie(con, valori, text: str) -> None:
     if not con.execute("SELECT 1 FROM trezorerii WHERE denumire = ?", (text,)).fetchone():
         con.execute("INSERT INTO trezorerii(denumire, judet) VALUES (?, ?)", (text, (valori or {}).get("judet")))
+
+
+_CODURI = None
+
+
+def _u(s: str) -> str:
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFD", s) if unicodedata.category(c) != "Mn").lower().replace("-", " ").strip()
+
+
+def cod_postal(judet: str | None, localitate: str | None) -> str | None:
+    """Codul poștal al localității (Poșta Română, prin baza publică „baza-de-date-localitati-romania”).
+    Pentru orașele de peste 50.000 de locuitori codul depinde de stradă, deci nu se completează automat."""
+    global _CODURI
+    if not judet or not localitate:
+        return None
+    if _CODURI is None:
+        import json
+        import re
+        import sys
+        f = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1])) / "resurse" / "coduri_postale.json"
+        try:
+            _CODURI = json.loads(f.read_text(encoding="utf-8"))
+        except OSError:
+            _CODURI = {"coduri": {}, "mari": {}}
+    import re
+    m = re.match(r"^(.*?)\s*\(com\. (.*)\)$", localitate)
+    baza_, com = (m.group(1), m.group(2)) if m else (localitate, None)
+    if _u(baza_) in _CODURI["mari"].get(judet, []) and not com:
+        return None
+    d = _CODURI["coduri"].get(judet, {})
+    if com and f"{_u(baza_)}|{_u(com)}" in d:
+        return d[f"{_u(baza_)}|{_u(com)}"]
+    if _u(baza_) in d:
+        return d[_u(baza_)]
+    c = {v for k, v in d.items() if k.split("|")[0] == _u(baza_)}
+    return c.pop() if len(c) == 1 else None
+
+
+def actualizeaza_cod_postal(con, id_firma) -> None:
+    """După schimbarea localității: codul poștal al noii localități (sau gol, dacă depinde de stradă)."""
+    r = con.execute("SELECT judet, localitate FROM firme WHERE id=?", (id_firma,)).fetchone()
+    if r:
+        con.execute("UPDATE firme SET cod_postal=? WHERE id=?", (cod_postal(r[0], r[1]), id_firma))
+
+
+def completeaza_coduri_lipsa(con) -> None:
+    for id_f, j, l in con.execute("SELECT id, judet, localitate FROM firme WHERE (cod_postal IS NULL OR cod_postal='') "
+                                  "AND localitate IS NOT NULL").fetchall():
+        c = cod_postal(j, l)
+        if c:
+            con.execute("UPDATE firme SET cod_postal=? WHERE id=?", (c, id_f))

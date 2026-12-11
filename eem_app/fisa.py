@@ -159,6 +159,9 @@ class Fisa(QScrollArea):
         for d in self._coloane():                       # județ schimbat → localitatea se golește
             if d.depinde == c.camp:
                 self.con.execute(f"UPDATE {self.tabela} SET {d.camp}=NULL WHERE id=?", (self.id_rand,))
+        if self.tabela == "firme" and c.camp in ("judet", "localitate"):
+            from .baza import actualizeaza_cod_postal
+            actualizeaza_cod_postal(self.con, self.id_rand)     # codul poștal vine din localitate
         self.con.commit()
         self.incarca(self.id_rand)
         self.schimbat.emit()

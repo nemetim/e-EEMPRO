@@ -143,6 +143,8 @@ def importa(con: sqlite3.Connection, fisier: str | Path) -> dict[str, int]:
             else:
                 con.execute("INSERT INTO perimetre_uat(perimetru_id, uat, suprafata_km2) VALUES (?,?,?)", (p[0], uat, s))
             rez["UAT"] += 1
+    from .baza import completeaza_coduri_lipsa
+    completeaza_coduri_lipsa(con)
     con.commit()
     return rez
 

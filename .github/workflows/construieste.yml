@@ -34,7 +34,9 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
           PYTHONIOENCODING: utf-8
-        run: python teste/test_baza.py
+        run: |
+          python teste/test_baza.py
+          python teste/test_suprafete.py
       - name: Programul Windows (PyInstaller)
         run: pyinstaller --noconfirm --clean --windowed --name e-EEMPRO --icon resurse/eem.ico --add-data "resurse/localitati.json;resurse" --add-data "resurse/eem.png;resurse" --add-data "resurse/coduri_postale.json;resurse" e-EEMPRO.pyw
       - name: Kitul de instalare (Inno Setup)

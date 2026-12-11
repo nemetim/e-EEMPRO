@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (QHBoxLayout, QLabel, QListWidget, QListWidgetItem
 
 from . import __version__, baza
 from .pagina_date import PaginaDate, antet, nota
+from .pagina_suprafete import PaginaSuprafete
 
 MODULE = [
     ("1  Date de bază", None),
@@ -60,7 +61,8 @@ class FereastraPrincipala(QMainWindow):
 
         self.pagini = QStackedWidget()
         self.pagini.addWidget(PaginaDate(self.con))
-        for nume, desc in MODULE[1:]:
+        self.pagini.addWidget(PaginaSuprafete(self.con))
+        for nume, desc in MODULE[2:]:
             self.pagini.addWidget(self._in_lucru(nume[3:], desc))
         self.nav.currentRowChanged.connect(self.pagini.setCurrentIndex)
         self.nav.setCurrentRow(0)

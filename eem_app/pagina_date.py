@@ -209,6 +209,16 @@ class PaginaDate(QWidget):
 
         tab.addTab(self._parametri(), "Parametri")
 
+    def showEvent(self, e):
+        # suprafețele pot fi trecute din modulul Suprafețe
+        if hasattr(self, "perimetre"):
+            id_p = self.fisa_perim.id_rand
+            self.perimetre.incarca()
+            if id_p in self.perimetre.ids:
+                self.perimetre.t.selectRow(self.perimetre.ids.index(id_p))
+            self.uat.incarca()
+        super().showEvent(e)
+
     def _importa(self):
         f, _ = QFileDialog.getOpenFileName(self, "Importă firme și perimetre", "", "Excel (*.xlsx)")
         if not f:

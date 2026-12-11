@@ -75,6 +75,13 @@ CREATE TABLE IF NOT EXISTS repartizare_redeventa (
 CREATE TABLE IF NOT EXISTS setari (cheie TEXT PRIMARY KEY, valoare TEXT);
 CREATE TABLE IF NOT EXISTS trezorerii (id INTEGER PRIMARY KEY, denumire TEXT NOT NULL DEFAULT '', judet TEXT,
     cont_redeventa TEXT, cont_taxa_exploatare TEXT, cont_taxa_verificare TEXT, observatii TEXT);
+CREATE TABLE IF NOT EXISTS contururi (
+    id INTEGER PRIMARY KEY, perimetru_id INTEGER NOT NULL REFERENCES perimetre(id) ON DELETE CASCADE,
+    uat_id INTEGER REFERENCES perimetre_uat(id) ON DELETE CASCADE,   -- gol = perimetrul întreg
+    fisier TEXT, data_import TEXT, suprafata_m2 REAL);
+CREATE TABLE IF NOT EXISTS puncte (
+    id INTEGER PRIMARY KEY, contur_id INTEGER NOT NULL REFERENCES contururi(id) ON DELETE CASCADE,
+    ordine INTEGER, nume TEXT, x REAL, y REAL, z REAL);
 """
 
 # Valori inițiale (se pun doar într-o bază nouă; toate se pot modifica în program)

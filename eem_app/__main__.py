@@ -41,6 +41,13 @@ def main():
     app = QApplication(sys.argv)
     app.setApplicationName("e-EEM PRO")
     app.setStyleSheet(QSS)
+    try:
+        from pathlib import Path
+        from PySide6.QtGui import QIcon
+        r = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1])) / "resurse" / "eem.png"
+        app.setWindowIcon(QIcon(str(r)))
+    except Exception:
+        pass
     w = FereastraPrincipala()
     w.show()
     if "--test-pornire" in sys.argv:

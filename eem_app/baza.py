@@ -323,3 +323,32 @@ def completeaza_coduri_lipsa(con) -> None:
         c = cod_postal(j, l)
         if c:
             con.execute("UPDATE firme SET cod_postal=? WHERE id=?", (c, id_f))
+
+
+def valori_folosite(camp: str, langa: str | None = None):
+    """Opțiuni pentru o listă: valorile deja scrise la celelalte firme (ex. IZRM, inspector).
+    Cu `langa`, întâi cele care au aceeași valoare la câmpul `langa` (ex. inspectorii aceluiași IZRM)."""
+    def optiuni(con, valori):
+        ref = (valori or {}).get(langa) if langa else None
+        sql = (f"SELECT {camp} FROM firme WHERE {camp} IS NOT NULL AND {camp} <> '' GROUP BY {camp} "
+               f"ORDER BY MAX({langa} IS ?) DESC, {camp} COLLATE NOCASE" if langa else
+               f"SELECT DISTINCT {camp} FROM firme WHERE {camp} IS NOT NULL AND {camp} <> '' ORDER BY {camp} COLLATE NOCASE")
+        return [r[0] for r in con.execute(sql, (ref,) if langa else ())]
+    return optiuni
+
+
+def accepta_valoare_noua(con, valori, text) -> None:
+    """O valoare scrisă care nu e încă în listă se acceptă; apare în listă de acum înainte."""
+
+
+def completeaza_dupa_inspector(con, id_firma) -> None:
+    """Inspector ales: e-mailul și IZRM-ul lui se iau de la altă firmă care are același inspector (dacă lipsesc)."""
+    r = con.execute("SELECT inspector FROM firme WHERE id=?", (id_firma,)).fetchone()
+    if not r or not r[0]:
+        return
+    alt = con.execute("SELECT email_inspector, izrm FROM firme WHERE inspector=? AND id<>? "
+                      "AND (email_inspector IS NOT NULL OR izrm IS NOT NULL) ORDER BY id DESC LIMIT 1",
+                      (r[0], id_firma)).fetchone()
+    if alt:
+        con.execute("UPDATE firme SET email_inspector=COALESCE(NULLIF(email_inspector,''), ?), "
+                    "izrm=COALESCE(NULLIF(izrm,''), ?) WHERE id=?", (alt[0], alt[1], id_firma))

@@ -87,3 +87,15 @@ assert baza.cod_postal("Satu Mare", "Iojib (com. Medieșu Aurit)") == "447187"
 assert baza.cod_postal("Satu Mare", "Livada") == "447180"
 assert baza.cod_postal("Satu Mare", "Satu Mare") is None      # oraș mare: codul depinde de stradă
 print("e-EEM PRO: coduri poștale – OK")
+
+c5 = baza.deschide(Path(os.environ["EEM_DOSAR"]) / "liste.sqlite")
+c5.execute("INSERT INTO firme(denumire, izrm, inspector, email_inspector) VALUES ('A', 'BAIA MARE', 'Leontin SĂLĂJAN', 'l.s@anrm.ro')")
+c5.execute("INSERT INTO firme(denumire, izrm, inspector) VALUES ('B', 'TIMIȘOARA', 'Adrian ANESCU')")
+c5.execute("INSERT INTO firme(denumire, inspector) VALUES ('C', 'Leontin SĂLĂJAN')")
+idc = c5.execute("SELECT id FROM firme WHERE denumire='C'").fetchone()[0]
+assert baza.valori_folosite("izrm")(c5, {}) == ["BAIA MARE", "TIMIȘOARA"]
+assert baza.valori_folosite("inspector", "izrm")(c5, {"izrm": "TIMIȘOARA"})[0] == "Adrian ANESCU"
+baza.completeaza_dupa_inspector(c5, idc)
+assert c5.execute("SELECT email_inspector, izrm FROM firme WHERE id=?", (idc,)).fetchone() == ("l.s@anrm.ro", "BAIA MARE")
+c5.rollback(); c5.close()
+print("e-EEM PRO: liste IZRM / inspector – OK")

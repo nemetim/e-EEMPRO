@@ -203,11 +203,15 @@ class TabelBaza(QWidget):
             self.con.rollback()
             self.incarca()
             return
+        if self.tabela == "firme" and camp == "inspector":
+            from .baza import completeaza_dupa_inspector
+            completeaza_dupa_inspector(self.con, id_rand)      # e-mailul și IZRM-ul inspectorului, de la altă firmă
+            self.con.commit()
         if self.tabela == "firme" and camp in ("judet", "localitate"):
             from .baza import actualizeaza_cod_postal
             actualizeaza_cod_postal(self.con, id_rand)
             self.con.commit()
-        if camp == "localitate" or any(c.depinde == camp for c in self.coloane):
+        if camp in ("localitate", "inspector") or any(c.depinde == camp for c in self.coloane):
             for c in self.coloane:            # județ schimbat → localitatea veche nu mai e valabilă
                 if c.depinde == camp:
                     self.con.execute(f"UPDATE {self.tabela} SET {c.camp} = NULL WHERE id = ?", (id_rand,))

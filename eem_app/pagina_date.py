@@ -7,7 +7,7 @@ from PySide6.QtWidgets import (QFileDialog, QFrame, QHBoxLayout, QLabel, QMessag
                                QTabWidget, QVBoxLayout, QWidget)
 from PySide6.QtCore import Qt
 
-from .baza import adauga_trezorerie, judete, localitati_judet, trezorerii_judet, um_substanta
+from .baza import accepta_valoare_noua, adauga_trezorerie, valori_folosite, judete, localitati_judet, trezorerii_judet, um_substanta
 from .fisa import Fisa
 from .import_excel import exporta, importa
 from .tabel import Coloana as C, TabelBaza
@@ -85,6 +85,12 @@ class PaginaDate(QWidget):
             ("cod_postal", "Cod poștal", 90), ("adresa", "Adresă (stradă, nr.)", 200), ("telefon", "Telefon", 100),
             ("email", "E-mail", 150), ("iban", "IBAN", 200), ("banca", "Banca", 120), ("izrm", "IZRM", 90),
             ("inspector", "Inspector", 140), ("email_inspector", "E-mail inspector", 200)]}
+        # IZRM, inspector, e-mail inspector: liste cu valorile scrise deja la celelalte firme (se poate scrie și una nouă)
+        c["izrm"] = C("izrm", "IZRM", "lista", 120, optiuni=valori_folosite("izrm"), adauga_nou=accepta_valoare_noua)
+        c["inspector"] = C("inspector", "Inspector", "lista", 160, optiuni=valori_folosite("inspector", "izrm"),
+                           adauga_nou=accepta_valoare_noua)
+        c["email_inspector"] = C("email_inspector", "E-mail inspector", "lista", 220,
+                                 optiuni=valori_folosite("email_inspector", "inspector"), adauga_nou=accepta_valoare_noua)
         self.fisa_firma = Fisa(con, "firme", [
             [c["denumire"], c["cui"], c["reg_com"]],
             [c["admin_nume"], c["admin_prenume"], c["telefon"], c["email"]],

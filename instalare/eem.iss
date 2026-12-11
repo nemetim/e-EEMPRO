@@ -15,7 +15,7 @@ DefaultGroupName={#Nume}
 OutputDir=..\dist
 OutputBaseFilename=e-EEMPRO-{#Versiune}-instalare
 SetupIconFile=..\resurse\eem.ico
-UninstallDisplayIcon={app}\e-EEMPRO.exe
+UninstallDisplayIcon={app}\e-EEMPRO-pictograma.ico
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -26,15 +26,15 @@ PrivilegesRequired=lowest
 [Languages]
 Name: "default"; MessagesFile: "compiler:Default.isl"
 
-[Tasks]
-Name: "desktop"; Description: "Pictogramă pe desktop"; GroupDescription: "Pictograme:"
-
 [Files]
 Source: "..\dist\e-EEMPRO\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; pictograma separată, cu nume propriu: scurtăturile o folosesc direct (Windows nu mai arată una veche din memorie)
+Source: "..\resurse\eem.ico"; DestDir: "{app}"; DestName: "e-EEMPRO-pictograma.ico"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\{#Nume}"; Filename: "{app}\e-EEMPRO.exe"
-Name: "{autodesktop}\{#Nume}"; Filename: "{app}\e-EEMPRO.exe"; Tasks: desktop
+Name: "{group}\{#Nume}"; Filename: "{app}\e-EEMPRO.exe"; IconFilename: "{app}\e-EEMPRO-pictograma.ico"
+; scurtătura de pe desktop se pune mereu (la e-PROVOL e opțională; aici fusese debifată la prima instalare)
+Name: "{autodesktop}\{#Nume}"; Filename: "{app}\e-EEMPRO.exe"; IconFilename: "{app}\e-EEMPRO-pictograma.ico"
 
 [Run]
 Filename: "{app}\e-EEMPRO.exe"; Description: "Pornește {#Nume}"; Flags: nowait postinstall skipifsilent

@@ -46,7 +46,7 @@ v.execute("CREATE TABLE firme (id INTEGER PRIMARY KEY, denumire TEXT NOT NULL DE
 v.execute("INSERT INTO firme(denumire, administrator) VALUES ('X SRL', 'POPESCU Ion Mihai')")
 v.commit(); v.close()
 c2 = baza.deschide(vechi)
-assert "cod_postal" in baza._coloane(c2, "firme")
+assert {"cod_postal", "judet", "localitate"} <= baza._coloane(c2, "firme")
 assert c2.execute("SELECT admin_nume, admin_prenume FROM firme").fetchone() == ("POPESCU", "Ion Mihai")
 c2.close()
 print("e-EEM PRO: migrarea nume / prenume – OK")

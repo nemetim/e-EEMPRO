@@ -124,6 +124,8 @@ def _actualizeaza(con: sqlite3.Connection) -> None:
         # 0.1.3: localitatea și codul poștal separat de adresă (stradă, număr)
         con.execute("ALTER TABLE firme ADD COLUMN localitate TEXT")
         con.execute("ALTER TABLE firme ADD COLUMN cod_postal TEXT")
+    if "judet" not in c:
+        con.execute("ALTER TABLE firme ADD COLUMN judet TEXT")
 
 
 def deschide(cale: Path | None = None) -> sqlite3.Connection:

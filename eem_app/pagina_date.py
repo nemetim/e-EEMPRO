@@ -62,7 +62,7 @@ class PaginaDate(QWidget):
         firme = TabelBaza(con, "firme", [
             C("denumire", "Denumire", latime=200), C("cui", "CUI", latime=90), C("reg_com", "Nr. Reg. Com.", latime=110),
             C("admin_nume", "Administrator – nume", latime=150), C("admin_prenume", "Administrator – prenume", latime=160),
-            C("localitate", "Localitate", latime=140), C("cod_postal", "Cod poștal", latime=90),
+            C("localitate", "Localitate", latime=140), C("judet", "Județ", latime=110), C("cod_postal", "Cod poștal", latime=90),
             C("adresa", "Adresă (stradă, nr.)", latime=200),
             C("telefon", "Telefon", latime=100), C("email", "E-mail", latime=150), C("iban", "IBAN", latime=200),
             C("banca", "Banca", latime=120), C("trezorerie", "Trezorerie", latime=120), C("izrm", "IZRM", latime=90),

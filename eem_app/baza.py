@@ -120,6 +120,10 @@ def _actualizeaza(con: sqlite3.Connection) -> None:
             parti = tot.split(maxsplit=1)
             con.execute("UPDATE firme SET admin_nume=?, admin_prenume=? WHERE id=?",
                         (parti[0], parti[1] if len(parti) > 1 else None, id_f))
+    if "localitate" not in c:
+        # 0.1.3: localitatea și codul poștal separat de adresă (stradă, număr)
+        con.execute("ALTER TABLE firme ADD COLUMN localitate TEXT")
+        con.execute("ALTER TABLE firme ADD COLUMN cod_postal TEXT")
 
 
 def deschide(cale: Path | None = None) -> sqlite3.Connection:

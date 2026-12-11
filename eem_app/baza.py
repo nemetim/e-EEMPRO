@@ -180,3 +180,28 @@ def indice_anrm(con: sqlite3.Connection, an: int) -> float | None:
     """Indicele ANRM al anului N = 1 + rata medie anuală INS a anului N-1 (ex. I2024 = 1,104)."""
     r = con.execute("SELECT rata_medie FROM indici_anrm WHERE an=?", (an - 1,)).fetchone()
     return None if r is None or r[0] is None else 1 + r[0] / 100
+
+
+_LOCALITATI = None
+
+
+def localitati() -> dict[str, list[str]]:
+    """Județele și localitățile din România (SIRUTA): {județ: [localități]}; satele apar cu comuna lor."""
+    global _LOCALITATI
+    if _LOCALITATI is None:
+        import json
+        import sys
+        baza_res = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1])) / "resurse" / "localitati.json"
+        try:
+            _LOCALITATI = json.loads(baza_res.read_text(encoding="utf-8"))
+        except OSError:
+            _LOCALITATI = {}
+    return _LOCALITATI
+
+
+def judete(con=None, valori=None) -> list[str]:
+    return sorted(localitati(), key=str.lower)
+
+
+def localitati_judet(con, valori) -> list[str]:
+    return localitati().get((valori or {}).get("judet") or "", [])

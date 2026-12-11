@@ -36,7 +36,7 @@ jobs:
           PYTHONIOENCODING: utf-8
         run: python teste/test_baza.py
       - name: Programul Windows (PyInstaller)
-        run: pyinstaller --noconfirm --clean --windowed --name e-EEMPRO --icon resurse/eem.ico e-EEMPRO.pyw
+        run: pyinstaller --noconfirm --clean --windowed --name e-EEMPRO --icon resurse/eem.ico --add-data "resurse/localitati.json;resurse" e-EEMPRO.pyw
       - name: Kitul de instalare (Inno Setup)
         shell: pwsh
         run: |

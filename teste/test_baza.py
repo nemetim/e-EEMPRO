@@ -50,3 +50,8 @@ assert {"cod_postal", "judet", "localitate"} <= baza._coloane(c2, "firme")
 assert c2.execute("SELECT admin_nume, admin_prenume FROM firme").fetchone() == ("POPESCU", "Ion Mihai")
 c2.close()
 print("e-EEM PRO: migrarea nume / prenume – OK")
+
+assert len(baza.judete()) == 42
+assert "Livada" in baza.localitati_judet(None, {"judet": "Satu Mare"})
+assert "Medieșu Aurit" in baza.localitati_judet(None, {"judet": "Satu Mare"})
+print("e-EEM PRO: județe și localități – OK")

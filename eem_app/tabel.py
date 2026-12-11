@@ -5,7 +5,7 @@ import sqlite3
 from dataclasses import dataclass, field
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QHBoxLayout, QHeaderView, QMessageBox,
+from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QCompleter, QHBoxLayout, QHeaderView, QMessageBox,
                                QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
 
@@ -18,6 +18,8 @@ class Coloana:
     lista: list = field(default_factory=list)      # pentru tip „lista”: valori fixe
     sursa: str | None = None        # pentru tip „lista” cu valori din altă tabelă: "SELECT id, nume FROM …"
     zecimale: int = 2
+    optiuni: object = None          # funcție (con, valori_rand) -> listă de texte; pentru liste care depind de rând
+    depinde: str | None = None      # câmpul de care depinde lista (ex. localitatea depinde de județ)
 
 
 def _format_numar(v, zecimale: int) -> str:
@@ -84,7 +86,9 @@ class TabelBaza(QWidget):
         self.filtru = filtru
         self.incarca()
 
-    def _optiuni(self, c: Coloana) -> list[tuple[object, str]]:
+    def _optiuni(self, c: Coloana, valori=None) -> list[tuple[object, str]]:
+        if c.optiuni:
+            return [(v, v) for v in c.optiuni(self.con, valori or {})]
         if c.sursa:
             return [(r[0], r[1] or "") for r in self.con.execute(c.sursa)]
         return [(v, v) for v in c.lista]
@@ -119,11 +123,21 @@ class TabelBaza(QWidget):
             if c.tip == "lista":
                 cb = QComboBox()
                 cb.addItem("", None)
-                for val, text in self._optiuni(c):
+                for val, text in self._optiuni(c, valori):
                     cb.addItem(text, val)
                 idx = cb.findData(v)
+                if idx < 0 and v not in (None, ""):
+                    cb.addItem(str(v), v)          # valoare veche, care nu mai e în listă: rămâne afișată
+                    idx = cb.count() - 1
                 cb.setCurrentIndex(idx if idx >= 0 else 0)
-                cb.currentIndexChanged.connect(lambda _i, rr=r[0], cc=c, w=cb: self._salveaza(rr, cc.camp, w.currentData()))
+                if c.optiuni:
+                    cb.setEditable(True)           # se poate scrie: lista se restrânge la ce se potrivește
+                    cb.setInsertPolicy(QComboBox.NoInsert)
+                    cb.completer().setCompletionMode(QCompleter.PopupCompletion)
+                    cb.completer().setFilterMode(Qt.MatchContains)
+                    cb.activated.connect(lambda _i, rr=r[0], cc=c, w=cb: self._salveaza(rr, cc.camp, w.currentData()))
+                else:
+                    cb.currentIndexChanged.connect(lambda _i, rr=r[0], cc=c, w=cb: self._salveaza(rr, cc.camp, w.currentData()))
                 self.t.setCellWidget(rand, j, cb)
             elif c.tip == "calculat":
                 it = QTableWidgetItem(self.calculeaza(c.camp, r[0]))
@@ -175,6 +189,15 @@ class TabelBaza(QWidget):
             self.con.rollback()
             self.incarca()
             return
+        if any(c.depinde == camp for c in self.coloane):
+            for c in self.coloane:            # județ schimbat → localitatea veche nu mai e valabilă
+                if c.depinde == camp:
+                    self.con.execute(f"UPDATE {self.tabela} SET {c.camp} = NULL WHERE id = ?", (id_rand,))
+            self.con.commit()
+            rand = self.t.currentRow()
+            self.incarca()                 # lista dependentă (ex. localitățile județului) se reface
+            if rand >= 0:
+                self.t.selectRow(rand)
         self._reimprospateaza_calculate()
         self.schimbat.emit()
 

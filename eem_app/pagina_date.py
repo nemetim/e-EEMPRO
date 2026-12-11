@@ -6,7 +6,7 @@ import sqlite3
 from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QSplitter, QTabWidget, QVBoxLayout, QWidget)
 from PySide6.QtCore import Qt
 
-from .baza import um_substanta
+from .baza import judete, localitati_judet, um_substanta
 from .tabel import Coloana as C, TabelBaza
 
 
@@ -62,7 +62,8 @@ class PaginaDate(QWidget):
         firme = TabelBaza(con, "firme", [
             C("denumire", "Denumire", latime=200), C("cui", "CUI", latime=90), C("reg_com", "Nr. Reg. Com.", latime=110),
             C("admin_nume", "Administrator – nume", latime=150), C("admin_prenume", "Administrator – prenume", latime=160),
-            C("localitate", "Localitate", latime=140), C("judet", "Județ", latime=110), C("cod_postal", "Cod poștal", latime=90),
+            C("judet", "Județ", "lista", 130, optiuni=judete),
+            C("localitate", "Localitate", "lista", 200, optiuni=localitati_judet, depinde="judet"), C("cod_postal", "Cod poștal", latime=90),
             C("adresa", "Adresă (stradă, nr.)", latime=200),
             C("telefon", "Telefon", latime=100), C("email", "E-mail", latime=150), C("iban", "IBAN", latime=200),
             C("banca", "Banca", latime=120), C("trezorerie", "Trezorerie", latime=120), C("izrm", "IZRM", latime=90),

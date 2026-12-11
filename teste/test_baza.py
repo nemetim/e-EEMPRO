@@ -65,7 +65,9 @@ print("e-EEM PRO: județe și localități – OK")
 c3 = baza.deschide()
 baza.adauga_trezorerie(c3, {"judet": "Satu Mare"}, "Trezoreria Operativă Municipiul Satu Mare")
 baza.adauga_trezorerie(c3, {"judet": "Cluj"}, "Trezoreria Operativă Municipiul Cluj-Napoca")
-assert baza.trezorerii_judet(c3, {"judet": "Satu Mare"})[0] == "Trezoreria Operativă Municipiul Satu Mare"
+assert baza.trezorerii_judet(c3, {"judet": "Satu Mare"})[0] in ("CAREI", "NEGREȘTI OAȘ", "SATU MARE", "TĂȘNAD", "Trezoreria Operativă Municipiul Satu Mare")
+assert c3.execute("SELECT cont_redeventa FROM trezorerii WHERE denumire='SATU MARE'").fetchone()[0] == "RO79TREZ5462030010501XXX"
+assert c3.execute("SELECT COUNT(*) FROM trezorerii WHERE cont_taxa_exploatare LIKE 'RO%'").fetchone()[0] == 11
 c3.close()
 print("e-EEM PRO: trezorerii – OK")
 

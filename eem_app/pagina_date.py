@@ -193,7 +193,7 @@ class PaginaDate(QWidget):
         trez = QWidget()
         tl = QVBoxLayout(trez)
         tl.setContentsMargins(8, 8, 8, 8)
-        tl.addWidget(nota("Lista trezoreriilor din care se alege la firme, cu conturile lor pentru plăți. O trezorerie nouă se poate adăuga aici sau "
+        tl.addWidget(nota("Lista trezoreriilor din care se alege la firme, cu conturile lor pentru plăți (cele 11 trezorerii din lista ta sunt deja introduse). O trezorerie nouă se poate adăuga aici sau "
                           "scriind-o direct în coloana Trezorerie a firmei; în listă apar întâi cele din județul firmei."))
         self.trezorerii = TabelBaza(con, "trezorerii", [
             C("denumire", "Trezorerie", latime=280), C("judet", "Județ", "lista", 130, optiuni=judete),

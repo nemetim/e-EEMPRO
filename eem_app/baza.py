@@ -92,7 +92,34 @@ INDICI = {1999: 45.8, 2000: 45.7, 2001: 34.5, 2002: 22.5, 2003: 15.3, 2004: 11.9
 CURS_EURO = {2023: 4.9479, 2024: 4.9748, 2025: 4.9759, 2026: 5.0821}
 
 
+# Trezoreriile și conturile lor (lista ing. Mihai Nemeti, 11.12.2026): denumire, județ, cont redevențe miniere,
+# cont taxe de exploatare. „X” face parte din IBAN-ul conturilor de venituri ale bugetului de stat.
+TREZORERII = [
+    ("ARAD", "Arad", "RO12TREZ0212030010501XXX", "RO34TREZ02120160104XXXXX"),
+    ("BAIA MARE", "Maramureș", "RO16TREZ4362030010501XXX", "RO46TREZ43620160104XXXXX"),
+    ("CAREI", "Satu Mare", "RO54TREZ5472030010501XXX", "RO63TREZ54720160104XXXXX"),
+    ("CLUJ", "Cluj", "RO84TREZ2162030010501XXX", "RO56TREZ21620160104XXXXX"),
+    ("NEGREȘTI OAȘ", "Satu Mare", "RO29TREZ5482030010501XXX", "RO85TREZ54820160104XXXXX"),
+    ("SALONTA", "Bihor", "RO14TREZ0832030010501XXX", "RO40TREZ08320160104XXXXX"),
+    ("SATU MARE", "Satu Mare", "RO79TREZ5462030010501XXX", "RO41TREZ54620160104XXXXX"),
+    ("SIBIU", "Sibiu", "RO08TREZ5762030010501XXX", "RO22TREZ57620160104XXXXX"),
+    ("SIGHET", "Maramureș", "RO88TREZ4372030010501XXX", "RO68TREZ43720160104XXXXX"),
+    ("TĂȘNAD", "Satu Mare", "RO04TREZ5492030010501XXX", "RO10TREZ54920160104XXXXX"),
+    ("VIȘEUL DE SUS", "Maramureș", "RO85TREZ4412030010501XXX", "RO59TREZ44120160104XXXXX"),
+]
+
+
 def _initial(con: sqlite3.Connection) -> None:
+    for den, jud, red, tax in TREZORERII:
+        ex = con.execute("SELECT id, cont_redeventa, cont_taxa_exploatare, judet FROM trezorerii "
+                         "WHERE upper(denumire) = upper(?)", (den,)).fetchone()
+        if ex is None:
+            con.execute("INSERT INTO trezorerii(denumire, judet, cont_redeventa, cont_taxa_exploatare) VALUES (?,?,?,?)",
+                        (den, jud, red, tax))
+        else:   # completează doar ce lipsește; nu suprascrie ce a scris utilizatorul
+            con.execute("UPDATE trezorerii SET cont_redeventa=COALESCE(cont_redeventa, ?), "
+                        "cont_taxa_exploatare=COALESCE(cont_taxa_exploatare, ?), judet=COALESCE(judet, ?) WHERE id=?",
+                        (red, tax, jud, ex[0]))
     for an, curs in CURS_EURO.items():
         con.execute("INSERT OR IGNORE INTO curs_euro(an_aplicare, curs) VALUES (?, ?)", (an, curs))
     if con.execute("SELECT COUNT(*) FROM substante").fetchone()[0] == 0:

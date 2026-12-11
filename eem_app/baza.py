@@ -73,7 +73,8 @@ CREATE TABLE IF NOT EXISTS transe_cota_valorica (
 CREATE TABLE IF NOT EXISTS repartizare_redeventa (
     id INTEGER PRIMARY KEY, de_la_data TEXT, stat_pct REAL, judet_pct REAL, uat_pct REAL, act TEXT);
 CREATE TABLE IF NOT EXISTS setari (cheie TEXT PRIMARY KEY, valoare TEXT);
-CREATE TABLE IF NOT EXISTS trezorerii (id INTEGER PRIMARY KEY, denumire TEXT NOT NULL DEFAULT '', judet TEXT);
+CREATE TABLE IF NOT EXISTS trezorerii (id INTEGER PRIMARY KEY, denumire TEXT NOT NULL DEFAULT '', judet TEXT,
+    cont_redeventa TEXT, cont_taxa_exploatare TEXT, cont_taxa_verificare TEXT, observatii TEXT);
 """
 
 # Valori inițiale (se pun doar într-o bază nouă; toate se pot modifica în program)
@@ -125,6 +126,10 @@ def _actualizeaza(con: sqlite3.Connection) -> None:
         # 0.1.3: localitatea și codul poștal separat de adresă (stradă, număr)
         con.execute("ALTER TABLE firme ADD COLUMN localitate TEXT")
         con.execute("ALTER TABLE firme ADD COLUMN cod_postal TEXT")
+    t = _coloane(con, "trezorerii")
+    for col in ("cont_redeventa", "cont_taxa_exploatare", "cont_taxa_verificare", "observatii"):
+        if col not in t:
+            con.execute(f"ALTER TABLE trezorerii ADD COLUMN {col} TEXT")
     if "judet" not in c:
         con.execute("ALTER TABLE firme ADD COLUMN judet TEXT")
 

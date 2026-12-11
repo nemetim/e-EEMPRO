@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QSplitter, QTabWidge
 from PySide6.QtCore import Qt
 
 from .baza import adauga_trezorerie, judete, localitati_judet, trezorerii_judet, um_substanta
+from .fisa import Fisa
 from .tabel import Coloana as C, TabelBaza
 
 
@@ -59,16 +60,56 @@ class PaginaDate(QWidget):
         tab = QTabWidget()
         lay.addWidget(tab, 1)
 
+        # Firme: fișa firmei selectate pe mai multe linii, sus; tabelul cu toate datele firmelor, jos
+        cj = C("judet", "Județ", "lista", 130, optiuni=judete)
+        cl = C("localitate", "Localitate", "lista", 200, optiuni=localitati_judet, depinde="judet")
+        ct = C("trezorerie", "Trezorerie", "lista", 220, optiuni=trezorerii_judet, adauga_nou=adauga_trezorerie)
+        c = {k: C(k, t, latime=l) for k, t, l in [
+            ("denumire", "Denumire", 200), ("cui", "CUI", 90), ("reg_com", "Nr. Reg. Com.", 110),
+            ("admin_nume", "Administrator – nume", 150), ("admin_prenume", "Administrator – prenume", 160),
+            ("cod_postal", "Cod poștal", 90), ("adresa", "Adresă (stradă, nr.)", 200), ("telefon", "Telefon", 100),
+            ("email", "E-mail", 150), ("iban", "IBAN", 200), ("banca", "Banca", 120), ("izrm", "IZRM", 90),
+            ("inspector", "Inspector", 140)]}
+        self.fisa_firma = Fisa(con, "firme", [
+            [c["denumire"], c["cui"], c["reg_com"]],
+            [c["admin_nume"], c["admin_prenume"], c["telefon"], c["email"]],
+            [cj, cl, c["cod_postal"], c["adresa"]],
+            [c["iban"], c["banca"], ct],
+            [c["izrm"], c["inspector"]]], titlu="Fișa firmei – selectează sau adaugă o firmă în tabel")
         firme = TabelBaza(con, "firme", [
-            C("denumire", "Denumire", latime=200), C("cui", "CUI", latime=90), C("reg_com", "Nr. Reg. Com.", latime=110),
-            C("admin_nume", "Administrator – nume", latime=150), C("admin_prenume", "Administrator – prenume", latime=160),
-            C("judet", "Județ", "lista", 130, optiuni=judete),
-            C("localitate", "Localitate", "lista", 200, optiuni=localitati_judet, depinde="judet"), C("cod_postal", "Cod poștal", latime=90),
-            C("adresa", "Adresă (stradă, nr.)", latime=200),
-            C("telefon", "Telefon", latime=100), C("email", "E-mail", latime=150), C("iban", "IBAN", latime=200),
-            C("banca", "Banca", latime=120), C("trezorerie", "Trezorerie", "lista", 220, optiuni=trezorerii_judet, adauga_nou=adauga_trezorerie), C("izrm", "IZRM", latime=90),
-            C("inspector", "Inspector", latime=140)], ordine="denumire COLLATE NOCASE", text_adauga="+ Firmă nouă")
-        tab.addTab(firme, "Firme")
+            c["denumire"], c["cui"], c["reg_com"], c["admin_nume"], c["admin_prenume"], cj, cl, c["cod_postal"],
+            c["adresa"], c["telefon"], c["email"], c["iban"], c["banca"], ct, c["izrm"], c["inspector"]],
+            ordine="denumire COLLATE NOCASE", text_adauga="+ Firmă nouă")
+        self.firme = firme
+
+        def firma_selectata(id_f):
+            self.fisa_firma.incarca(id_f)
+            n = (self.fisa_firma.valori.get("denumire") or "(firmă nouă)") if id_f else None
+            self.fisa_firma.titlu.setText(f"Fișa firmei – {n}" if n else "Fișa firmei – selectează sau adaugă o firmă în tabel")
+
+        def fisa_schimbata():
+            id_f = self.fisa_firma.id_rand
+            firme.incarca()
+            if id_f in firme.ids:
+                firme.t.blockSignals(True)
+                firme.t.selectRow(firme.ids.index(id_f))
+                firme.t.blockSignals(False)
+            firma_selectata(id_f)
+
+        firme.selectat.connect(firma_selectata)
+        self.fisa_firma.schimbat.connect(fisa_schimbata)
+        fw = QSplitter(Qt.Vertical)
+        fw.addWidget(self.fisa_firma)
+        jos_f = QWidget()
+        jfl = QVBoxLayout(jos_f)
+        jfl.setContentsMargins(0, 8, 0, 0)
+        et = QLabel("Toate firmele")
+        et.setObjectName("cardTitlu")
+        jfl.addWidget(et)
+        jfl.addWidget(firme)
+        fw.addWidget(jos_f)
+        fw.setSizes([330, 330])
+        tab.addTab(fw, "Firme")
 
         # Perimetre: tabelul sus, suprafețele pe UAT ale perimetrului selectat jos
         pw = QWidget()
@@ -117,10 +158,14 @@ class PaginaDate(QWidget):
         trez = QWidget()
         tl = QVBoxLayout(trez)
         tl.setContentsMargins(8, 8, 8, 8)
-        tl.addWidget(nota("Lista trezoreriilor din care se alege la firme. O trezorerie nouă se poate adăuga aici sau "
+        tl.addWidget(nota("Lista trezoreriilor din care se alege la firme, cu conturile lor pentru plăți. O trezorerie nouă se poate adăuga aici sau "
                           "scriind-o direct în coloana Trezorerie a firmei; în listă apar întâi cele din județul firmei."))
         self.trezorerii = TabelBaza(con, "trezorerii", [
-            C("denumire", "Trezorerie", latime=320), C("judet", "Județ", "lista", 150, optiuni=judete)],
+            C("denumire", "Trezorerie", latime=280), C("judet", "Județ", "lista", 130, optiuni=judete),
+            C("cont_redeventa", "Cont redevență (buget de stat)", latime=230),
+            C("cont_taxa_exploatare", "Cont taxa de exploatare", latime=230),
+            C("cont_taxa_verificare", "Cont taxa de verificare", latime=230),
+            C("observatii", "Observații", latime=200)],
             ordine="judet, denumire COLLATE NOCASE", text_adauga="+ Trezorerie")
         tl.addWidget(self.trezorerii, 1)
         self.trezorerii.schimbat.connect(firme.incarca)

@@ -1,5 +1,5 @@
 ; Kitul de instalare e-EEM (Inno Setup 6). Se construiește automat pe GitHub.
-#define Nume "e-EEM"
+#define Nume "e-EEM PRO"
 #ifndef Versiune
   #define Versiune "0.1.0"
 #endif
@@ -13,9 +13,9 @@ AppPublisher=ing. Mihai Nemeti
 DefaultDirName={autopf}\{#Nume}
 DefaultGroupName={#Nume}
 OutputDir=..\dist
-OutputBaseFilename=e-EEM-{#Versiune}-instalare
+OutputBaseFilename=e-EEMPRO-{#Versiune}-instalare
 SetupIconFile=..\resurse\eem.ico
-UninstallDisplayIcon={app}\e-EEM.exe
+UninstallDisplayIcon={app}\e-EEMPRO.exe
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -30,11 +30,11 @@ Name: "default"; MessagesFile: "compiler:Default.isl"
 Name: "desktop"; Description: "Pictogramă pe desktop"; GroupDescription: "Pictograme:"
 
 [Files]
-Source: "..\dist\e-EEM\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\dist\e-EEMPRO\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\{#Nume}"; Filename: "{app}\e-EEM.exe"
-Name: "{autodesktop}\{#Nume}"; Filename: "{app}\e-EEM.exe"; Tasks: desktop
+Name: "{group}\{#Nume}"; Filename: "{app}\e-EEMPRO.exe"
+Name: "{autodesktop}\{#Nume}"; Filename: "{app}\e-EEMPRO.exe"; Tasks: desktop
 
 [Run]
-Filename: "{app}\e-EEM.exe"; Description: "Pornește {#Nume}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\e-EEMPRO.exe"; Description: "Pornește {#Nume}"; Flags: nowait postinstall skipifsilent

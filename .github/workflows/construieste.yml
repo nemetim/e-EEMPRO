@@ -1,6 +1,6 @@
 # Construiește programul Windows e-EEM și kitul de instalare la fiecare modificare a codului;
 # kitul se publică în „Releases”.
-name: Construiește e-EEM pentru Windows
+name: Construiește e-EEM PRO pentru Windows
 
 on:
   push:
@@ -36,7 +36,7 @@ jobs:
           PYTHONIOENCODING: utf-8
         run: python teste/test_baza.py
       - name: Programul Windows (PyInstaller)
-        run: pyinstaller --noconfirm --clean --windowed --name e-EEM --icon resurse/eem.ico e-EEM.pyw
+        run: pyinstaller --noconfirm --clean --windowed --name e-EEMPRO --icon resurse/eem.ico e-EEMPRO.pyw
       - name: Kitul de instalare (Inno Setup)
         shell: pwsh
         run: |
@@ -49,5 +49,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $v = "0.1.${{ github.run_number }}"
-          $kit = (Get-ChildItem -Path dist -Filter "e-EEM-*-instalare.exe" | Select-Object -First 1).FullName
-          gh release create "v$v" "$kit" --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "e-EEM $v" --notes "Kitul de instalare e-EEM $v." --latest
+          $kit = (Get-ChildItem -Path dist -Filter "e-EEMPRO-*-instalare.exe" | Select-Object -First 1).FullName
+          gh release create "v$v" "$kit" --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "e-EEM PRO $v" --notes "Kitul de instalare e-EEM PRO $v." --latest

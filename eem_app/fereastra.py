@@ -28,7 +28,7 @@ MODULE = [
 class FereastraPrincipala(QMainWindow):
     def __init__(self, cale_baza=None):
         super().__init__()
-        self.setWindowTitle(f"e-EEM – Evidența exploatărilor miniere  {__version__}")
+        self.setWindowTitle(f"e-EEM PRO – Evidența exploatărilor miniere  {__version__}")
         self.resize(1280, 820)
         try:
             baza.copie_de_siguranta(cale_baza)
@@ -41,7 +41,7 @@ class FereastraPrincipala(QMainWindow):
         nav_panou.setFixedWidth(240)
         nl = QVBoxLayout(nav_panou)
         nl.setContentsMargins(12, 16, 12, 12)
-        t = QLabel("e-EEM")
+        t = QLabel("e-EEM PRO")
         t.setObjectName("navProiect")
         s = QLabel("Evidența exploatărilor miniere")
         s.setObjectName("navSub")

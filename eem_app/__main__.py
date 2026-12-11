@@ -1,5 +1,5 @@
 """Pornirea aplicației e-EEM:  python -m eem_app
-Jurnalul programului (inclusiv erorile) se scrie în Documente\\e-EEM\\eem_jurnal.txt."""
+Jurnalul programului (inclusiv erorile) se scrie în Documente\\e-EEMPRO\\eem_jurnal.txt."""
 import sys
 
 
@@ -14,7 +14,7 @@ def _jurnal():
         f = open(d / "eem_jurnal.txt", "a", encoding="utf-8", buffering=1)
     except Exception:
         return None
-    f.write(f"\n=== e-EEM pornit {datetime.datetime.now():%d.%m.%Y %H:%M:%S} ===\n")
+    f.write(f"\n=== e-EEM PRO pornit {datetime.datetime.now():%d.%m.%Y %H:%M:%S} ===\n")
     if sys.stdout is None:
         sys.stdout = f
     if sys.stderr is None:
@@ -26,7 +26,7 @@ def _jurnal():
         try:
             from PySide6.QtWidgets import QApplication, QMessageBox
             if QApplication.instance():
-                QMessageBox.critical(None, "e-EEM – eroare", f"{t.__name__}: {v}\n\nDetaliile sunt în jurnal:\n{f.name}")
+                QMessageBox.critical(None, "e-EEM PRO – eroare", f"{t.__name__}: {v}\n\nDetaliile sunt în jurnal:\n{f.name}")
         except Exception:
             pass
     sys.excepthook = eroare
@@ -39,7 +39,7 @@ def main():
     from .fereastra import FereastraPrincipala
     from .stil import QSS
     app = QApplication(sys.argv)
-    app.setApplicationName("e-EEM")
+    app.setApplicationName("e-EEM PRO")
     app.setStyleSheet(QSS)
     w = FereastraPrincipala()
     w.show()

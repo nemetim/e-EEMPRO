@@ -1,4 +1,4 @@
-"""Baza de date e-EEM (un singur fișier SQLite în Documente\\e-EEM) și copiile de siguranță.
+"""Baza de date e-EEM (un singur fișier SQLite în Documente\\e-EEMPRO) și copiile de siguranță.
 
 Principii (din analiza programului, 11.12.2026):
 - firmele și perimetrele se introduc o singură dată; toate modulele își iau datele de aici;
@@ -14,12 +14,12 @@ import shutil
 import sqlite3
 from pathlib import Path
 
-NUME = "e-EEM"
+NUME = "e-EEMPRO"
 PASTREAZA_COPII = 30
 
 
 def documente() -> Path:
-    """Dosarul de lucru: Documente\\e-EEM (sau variabila EEM_DOSAR, folosită la teste)."""
+    """Dosarul de lucru: Documente\\e-EEMPRO (sau variabila EEM_DOSAR, folosită la teste)."""
     if os.environ.get("EEM_DOSAR"):
         return Path(os.environ["EEM_DOSAR"])
     if os.name == "nt":

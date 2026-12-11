@@ -113,6 +113,12 @@ def suprafata_m2(p: list[Punct]) -> float:
     return abs(s) / 2
 
 
+def km2_rotunjit(m2: float) -> float:
+    """Suprafața în km² cu trei zecimale, rotunjită matematic (0,0005 → în sus), cum se trece în acte."""
+    from decimal import ROUND_HALF_UP, Decimal
+    return float((Decimal(repr(m2)) / Decimal(1_000_000)).quantize(Decimal("0.001"), rounding=ROUND_HALF_UP))
+
+
 def perimetru_m(p: list[Punct]) -> float:
     n = len(p)
     return sum(math.hypot(p[(i + 1) % n].x - p[i].x, p[(i + 1) % n].y - p[i].y) for i in range(n)) if n > 1 else 0.0

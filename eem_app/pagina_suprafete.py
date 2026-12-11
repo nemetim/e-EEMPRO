@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFileDialog, QFrame
                                QWidget)
 
 from .pagina_date import antet, nota
-from .suprafete import Punct, citeste_fisier, perimetru_m, suprafata_m2, verifica
+from .suprafete import Punct, citeste_fisier, km2_rotunjit, perimetru_m, suprafata_m2, verifica
 
 
 def _nr(v: float, z: int = 2) -> str:
@@ -253,7 +253,7 @@ class PaginaSuprafete(QWidget):
         self.v["n"].setText(str(len(self.puncte)) if self.puncte else "–")
         self.v["m2"].setText(_nr(s, 2) if ok else "–")
         self.v["ha"].setText(_nr(s / 1e4, 4) if ok else "–")
-        self.v["km2"].setText(_nr(s / 1e6, 4) if ok else "–")
+        self.v["km2"].setText(_nr(km2_rotunjit(s), 3) if ok else "–")
         self.v["per"].setText(_nr(perimetru_m(self.puncte), 2) if ok else "–")
         if id_p is None:
             db = None
@@ -322,14 +322,14 @@ class PaginaSuprafete(QWidget):
 
     def _trece(self):
         id_p, id_u = self.cb_perim.currentData(), self.cb_contur.currentData()
-        km2 = round(suprafata_m2(self.puncte) / 1e6, 6)
+        km2 = km2_rotunjit(suprafata_m2(self.puncte))       # suprafața se ia cu trei zecimale
         if id_u is None:
             vechi = self.con.execute("SELECT suprafata_km2, nr_puncte FROM perimetre WHERE id=?", (id_p,)).fetchone()
-            text = (f"Suprafața: {_nr(vechi[0], 4) if vechi[0] is not None else '–'} → {_nr(km2, 4)} km²\n"
+            text = (f"Suprafața: {_nr(vechi[0], 3) if vechi[0] is not None else '–'} → {_nr(km2, 3)} km²\n"
                     f"Număr de puncte: {vechi[1] if vechi[1] is not None else '–'} → {len(self.puncte)}")
         else:
             vechi = self.con.execute("SELECT suprafata_km2 FROM perimetre_uat WHERE id=?", (id_u,)).fetchone()
-            text = f"Suprafața în UAT: {_nr(vechi[0], 4) if vechi[0] is not None else '–'} → {_nr(km2, 4)} km²"
+            text = f"Suprafața în UAT: {_nr(vechi[0], 3) if vechi[0] is not None else '–'} → {_nr(km2, 3)} km²"
         if QMessageBox.question(self, "Trece în Date de bază", text + "\n\nSalvezi valorile calculate?") != QMessageBox.Yes:
             return
         if id_u is None:

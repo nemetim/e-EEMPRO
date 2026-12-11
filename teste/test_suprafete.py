@@ -20,4 +20,6 @@ assert any("intersectează" in a for a in r.avertismente)
 # coloane inversate (Y înainte de X) → avertisment Stereo 70
 r = citeste_puncte("1 400000 900500\n2 400000 900600\n3 399900 900600\n")
 assert any("Stereo 70" in a for a in r.avertismente)
+from eem_app.suprafete import km2_rotunjit
+assert km2_rotunjit(742049.9) == 0.742 and km2_rotunjit(742500.0) == 0.743 and km2_rotunjit(5484600) == 5.485
 print("e-EEM PRO: suprafețe – OK")
